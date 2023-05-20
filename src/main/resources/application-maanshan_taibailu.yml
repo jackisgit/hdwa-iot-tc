@@ -1,0 +1,42 @@
+
+mqtt:
+  #    hostUrl: tcp://10.199.209.131:1883
+  hostUrl: tcp://192.168.1.220:1893
+  username: admin
+  password: public
+  client-id: IOT-EPC-Pj4401830001-TC0
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+  sendtopic: project/gcId/report
+  setdownTopic: cloud/gcid/setdown
+
+spring:
+  profiles:
+    active: tc
+    #redis??
+  redis:
+    host: 127.0.0.1
+    port: 16379
+    password:
+  datasource:
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+    url: jdbc:sqlserver://192.168.1.90:1433;DatabaseName=AKEPARK
+    username: AkeParkDBUser
+    password: ake
+    validationQuery: SELECT 1
+    max-active: 100
+    min-idle: 10
+    max-wait: 10000
+
+server:
+  port: 18107
+#??ID?GatewayId
+epc:
+  gatewayId: TCGL
+  gcId: 4401830001
+  subsystem: tcgl/
+
+beanName: akeParkDevice
