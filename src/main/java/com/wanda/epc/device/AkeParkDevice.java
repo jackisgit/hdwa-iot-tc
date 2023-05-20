@@ -29,7 +29,7 @@ public class AkeParkDevice extends BaseDevice {
     private CommonDevice commonDevice;
 
     @Autowired
-    private JdbcTemplate sqlServerJdbcTemple;
+    private JdbcTemplate jdbcTemplate;
 
 
     @Override
@@ -44,60 +44,35 @@ public class AkeParkDevice extends BaseDevice {
     @Override
     public boolean processData() throws Exception {
         //查询车位的状态信息
-        String sql = "select * from dbo.show_detector";
-        List<Map<String, Object>> maps = sqlServerJdbcTemple.queryForList(sql);
-        if (!CollectionUtils.isEmpty(maps)) {
-            for (Map<String, Object> map : maps) {
-                //探测器在线状态   0：代表正常 1：代表离线 2：代表故障
-                String detectorStatus = map.get("Status").toString();
-                //车位占用状态 0 代表空闲 1 代表占用
-                String occupy = map.get("Occupied").toString();
-                String itemNo = map.get("ItemNo").toString();
-
-                //1.采集故障点位数据
-                DeviceMessage failStatus = deviceParamMap.get(itemNo.concat("_failurestatus"));
-                if (Objects.nonNull(failStatus)) {
-                    if (detectorStatus.equals("2")) {
-                        failStatus.setValue("1");
-                        failStatus.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                        log.info("艾科停车采集发送探头故障状态离线数据：{}", JSON.toJSONString(failStatus));
-                        sendMessage(failStatus);
-                    } else {
-                        failStatus.setValue("0");
-                        failStatus.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                        log.info("艾科停车采集发送探头故障状态在线数据：{}", JSON.toJSONString(failStatus));
-                        sendMessage(failStatus);
-                    }
+        String sql = "SELECT parkingSpaceId,parkingSpaceInuse,detectorStatus FROM detailparkingspacemess";
+        List<Map<String, Object>> maps = jdbcTemplate.queryForList(sql);
+        log.info("查询车位信息：{}", maps.size());
+        if (CollectionUtils.isEmpty(maps)) {
+            return false;
+        }
+        for (Map<String, Object> map : maps) {
+            //信息点
+            String itemNo = map.get("parkingSpaceId").toString();
+            //车位占用状态 0 代表空闲 1 代表占用
+            String parkingSpaceInuse = map.get("parkingSpaceInuse").toString();
+            //故障状态 0 代表正常 1 代表故障
+            String detectorStatus = map.get("detectorStatus").toString();
+            //1.车位占用状态
+            List<DeviceMessage> deviceMessagesParkingSpaceInuseList = deviceParamListMap.get(itemNo.concat("_parkingSpaceInuse"));
+            if (!CollectionUtils.isEmpty(deviceMessagesParkingSpaceInuseList)) {
+                for (DeviceMessage deviceMessage : deviceMessagesParkingSpaceInuseList) {
+                    deviceMessage.setValue(parkingSpaceInuse);
+                    log.info("艾科停车采集发送车位占用状态数据：{}", JSON.toJSONString(deviceMessage));
+                    sendMessage(deviceMessage);
                 }
-                //2.采集在离线点位数据
-                DeviceMessage onlineStatus = deviceParamMap.get(itemNo.concat("_onlinestatus"));
-                if (Objects.nonNull(onlineStatus)) {
-                    if (!detectorStatus.equals("1")) {
-                        onlineStatus.setValue("1");
-                        onlineStatus.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                        log.info("艾科停车采集发送探头在线数据：{}", JSON.toJSONString(onlineStatus));
-                        sendMessage(onlineStatus);
-                    } if (detectorStatus.equals("1")){
-                        onlineStatus.setValue("0");
-                        onlineStatus.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                        log.info("艾科停车采集发送探头离线线数据：{}", JSON.toJSONString(onlineStatus));
-                        sendMessage(onlineStatus);
-                    }
-                }
-                //3.采集占用点位数据
-                DeviceMessage occupyStatus = deviceParamMap.get(itemNo.concat("_occupystatus"));
-                if (Objects.nonNull(occupyStatus)) {
-                    if (occupy.equals("false")) {
-                        occupyStatus.setValue("0");
-                        occupyStatus.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                        log.info("艾科停车采集未占用车位数据：{}", JSON.toJSONString(occupyStatus));
-                        sendMessage(occupyStatus);
-                    } if (occupy.equals("true")){
-                        occupyStatus.setValue("1");
-                        occupyStatus.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                        log.info("艾科停车采集发送占用数据：{}", JSON.toJSONString(occupyStatus));
-                        sendMessage(occupyStatus);
-                    }
+            }
+            // 2.车位故障状态
+            List<DeviceMessage> deviceMessagesDetectorStatusList = deviceParamListMap.get(itemNo.concat("_detectorStatus"));
+            if (!CollectionUtils.isEmpty(deviceMessagesDetectorStatusList)) {
+                for (DeviceMessage deviceMessage : deviceMessagesDetectorStatusList) {
+                    deviceMessage.setValue(detectorStatus);
+                    log.info("艾科停车采集发送车位故障状态数据：{}", JSON.toJSONString(deviceMessage));
+                    sendMessage(deviceMessage);
                 }
             }
         }
@@ -105,7 +80,8 @@ public class AkeParkDevice extends BaseDevice {
     }
 
     @Override
-    public void dispatchCommand(String meter, Integer funcid, String value, String message) {
+    public void dispatchCommand(String meter, Integer funcid, String value, String message) throws Exception {
+
     }
 
     @Override

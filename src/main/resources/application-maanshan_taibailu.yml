@@ -22,14 +22,10 @@ spring:
     port: 16379
     password:
   datasource:
-    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
-    url: jdbc:sqlserver://192.168.1.90:1433;DatabaseName=AKEPARK
-    username: AkeParkDBUser
-    password: ake
-    validationQuery: SELECT 1
-    max-active: 100
-    min-idle: 10
-    max-wait: 10000
+    driver-class-name: com.mysql.jdbc.Driver
+    url: jdbc:mysql://192.168.1.90:3306/ips?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&useSSL=false&rewriteBatchedStatements=true&autoReconnect=true
+    username: root
+    password: 123
 
 server:
   port: 18107
