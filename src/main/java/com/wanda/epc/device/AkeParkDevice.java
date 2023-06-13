@@ -1,5 +1,6 @@
 package com.wanda.epc.device;
 
+import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
 import com.wanda.epc.param.DeviceMessage;
 import com.wanda.epc.util.ConvertUtil;
@@ -16,9 +17,9 @@ import java.util.Objects;
 /**
  * @author LianYanFei
  * @version 1.0
- * @project iot_epc
- * @description 艾科停车探测器采集
- * @date 2023/1/28 14:26:36
+ * @project iot-epc-module
+ * @description 艾科停车采集
+ * @date 2023/3/30 14:56:03
  */
 @Slf4j
 @Service
@@ -34,6 +35,7 @@ public class AkeParkDevice extends BaseDevice {
 
     @Override
     public void sendMessage(DeviceMessage dm) {
+        log.info("==============DeviceMessage: {}", JSONUtil.toJsonStr(dm));
         //如果数据变化则，发送emqx
         if (dm != null) {
             commonDevice.sendMessage(dm);
@@ -46,6 +48,7 @@ public class AkeParkDevice extends BaseDevice {
         //查询车位的状态信息
         String sql = "select * from dbo.show_detector";
         List<Map<String, Object>> maps = sqlServerJdbcTemple.queryForList(sql);
+        log.info("=============maps: {}=============", JSONUtil.toJsonStr(maps));
         if (!CollectionUtils.isEmpty(maps)) {
             for (Map<String, Object> map : maps) {
                 //探测器在线状态   0：代表正常 1：代表离线 2：代表故障
@@ -77,7 +80,8 @@ public class AkeParkDevice extends BaseDevice {
                         onlineStatus.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
                         log.info("艾科停车采集发送探头在线数据：{}", JSON.toJSONString(onlineStatus));
                         sendMessage(onlineStatus);
-                    } if (detectorStatus.equals("1")){
+                    }
+                    if (detectorStatus.equals("1")) {
                         onlineStatus.setValue("0");
                         onlineStatus.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
                         log.info("艾科停车采集发送探头离线线数据：{}", JSON.toJSONString(onlineStatus));
@@ -92,7 +96,8 @@ public class AkeParkDevice extends BaseDevice {
                         occupyStatus.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
                         log.info("艾科停车采集未占用车位数据：{}", JSON.toJSONString(occupyStatus));
                         sendMessage(occupyStatus);
-                    } if (occupy.equals("true")){
+                    }
+                    if (occupy.equals("true")) {
                         occupyStatus.setValue("1");
                         occupyStatus.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
                         log.info("艾科停车采集发送占用数据：{}", JSON.toJSONString(occupyStatus));
@@ -112,4 +117,5 @@ public class AkeParkDevice extends BaseDevice {
     public boolean processData(String... obj) throws Exception {
         return false;
     }
+
 }

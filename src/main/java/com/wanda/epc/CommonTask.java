@@ -20,7 +20,7 @@ public class CommonTask {
     @Autowired
     private AkeParkDevice akeParkDevice;
 
-    @Scheduled(cron = "0/20 * * * * ?")
+    @Scheduled(cron = "${epc.cron}")
     public boolean processData() throws Exception {
         return akeParkDevice.processData();
     }
