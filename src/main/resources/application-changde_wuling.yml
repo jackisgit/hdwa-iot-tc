@@ -20,9 +20,9 @@ spring:
     password:
   datasource:
     driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
-    url: jdbc:sqlserver://10.10.49.76:1433;DatabaseName=AKEPARK
+    url: jdbc:sqlserver://10.10.49.76:1433;DatabaseName=parkmemo
     username: sa
-    password: sa
+    password: abc.123
     validationQuery: SELECT 1
     max-active: 100
     min-idle: 10
@@ -32,4 +32,4 @@ epc:
   # 广场id
   gcId: 4307020030
 
-beanName: akeParkDevice
+beanName: ketuoParkDevice

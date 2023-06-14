@@ -1,6 +1,7 @@
 package com.wanda.epc;
 
 import com.wanda.epc.device.BaseDevice;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.BeanInitializationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,6 +19,7 @@ import java.util.Map;
  * @author: liuruishuo
  * @create: 2022-11-08 17:07
  **/
+@Slf4j
 @Configuration
 @EnableScheduling
 public class CommonTask {
@@ -31,12 +33,13 @@ public class CommonTask {
     private ApplicationContext applicationContext;
 
     @PostConstruct
-    public void init() throws ClassNotFoundException {
+    public void init() {
         Map<String, BaseDevice> beansOfType = applicationContext.getBeansOfType(BaseDevice.class);
         baseDevice = beansOfType.get(beanName);
         if (baseDevice == null) {
             throw new BeanInitializationException("beanName: [" + beanName + "]不存在，请检查配置");
         }
+        log.info("beanName: [" + beanName + "]初始化成功！");
     }
 
     @Scheduled(cron = "${epc.cron}")
