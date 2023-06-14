@@ -34,34 +34,33 @@ public class AkeParkDevice extends BaseDevice {
     @Override
     public void sendMessage(DeviceMessage dm) {
         if (dm != null) {
+            dm.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
             commonDevice.sendMessage(dm);
         }
     }
 
     @Override
-    public boolean processData(){
+    public boolean processData() {
         List<AkeParkDeviceDto> akeParkDeviceDtoList = akeParkDeviceMapper.queryAkeParkDevice();
         log.info("=============akeParkDeviceDtoList: {}=============", JSONUtil.toJsonStr(akeParkDeviceDtoList));
         for (AkeParkDeviceDto akeParkDevice : akeParkDeviceDtoList) {
-            String detectorId = akeParkDevice.getDetectorId();
-            List<DeviceMessage> deviceMessageOnline = deviceParamListMap.get(detectorId+"_onlineStatus");
+            String parkingSpaceId = akeParkDevice.getId();
+            List<DeviceMessage> deviceMessageOnline = deviceParamListMap.get(parkingSpaceId + "_onlineStatus");
             if (!CollectionUtils.isEmpty(deviceMessageOnline)) {
                 deviceMessageOnline.forEach(device -> {
                     if (Objects.nonNull(device)) {
                         device.setValue(akeParkDevice.getEnable());
-                        device.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                        log.info("采集到{}号车位的在离线状态：{}", detectorId, akeParkDevice.getEnable());
+                        log.info("采集到{}号车位的在离线状态：{}", parkingSpaceId, akeParkDevice.getEnable());
                         sendMessage(device);
                     }
                 });
             }
-            List<DeviceMessage> deviceMessageIsOccupy = deviceParamListMap.get(detectorId+"_isOccupy");
+            List<DeviceMessage> deviceMessageIsOccupy = deviceParamListMap.get(parkingSpaceId + "_isOccupy");
             if (!CollectionUtils.isEmpty(deviceMessageIsOccupy)) {
                 deviceMessageOnline.forEach(device -> {
                     if (Objects.nonNull(device)) {
                         device.setValue(akeParkDevice.getInuse());
-                        device.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                        log.info("采集到{}号车位的占用状态：{}", detectorId, akeParkDevice.getInuse());
+                        log.info("采集到{}号车位的占用状态：{}", parkingSpaceId, akeParkDevice.getInuse());
                         sendMessage(device);
                     }
                 });
