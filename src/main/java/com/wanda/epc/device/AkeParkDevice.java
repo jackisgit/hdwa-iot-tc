@@ -40,7 +40,6 @@ public class AkeParkDevice extends BaseDevice {
         if (dm != null) {
             commonDevice.sendMessage(dm);
         }
-
     }
 
     @Override

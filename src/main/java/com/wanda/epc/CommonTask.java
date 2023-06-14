@@ -1,10 +1,16 @@
 package com.wanda.epc;
 
-import com.wanda.epc.device.AkeParkDevice;
+import com.wanda.epc.device.BaseDevice;
+import org.springframework.beans.factory.BeanInitializationException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
+
+import javax.annotation.PostConstruct;
+import java.util.Map;
 
 /**
  * @program: iot_epc
@@ -16,13 +22,26 @@ import org.springframework.scheduling.annotation.Scheduled;
 @EnableScheduling
 public class CommonTask {
 
+    private BaseDevice baseDevice;
+
+    @Value("${beanName}")
+    private String beanName;
 
     @Autowired
-    private AkeParkDevice akeParkDevice;
+    private ApplicationContext applicationContext;
+
+    @PostConstruct
+    public void init() throws ClassNotFoundException {
+        Map<String, BaseDevice> beansOfType = applicationContext.getBeansOfType(BaseDevice.class);
+        baseDevice = beansOfType.get(beanName);
+        if (baseDevice == null) {
+            throw new BeanInitializationException("beanName: [" + beanName + "]不存在，请检查配置");
+        }
+    }
 
     @Scheduled(cron = "${epc.cron}")
     public boolean processData() throws Exception {
-        return akeParkDevice.processData();
+        return baseDevice.processData();
     }
 
 }

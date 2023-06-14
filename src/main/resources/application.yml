@@ -1,7 +1,7 @@
 # 环境配置
 spring:
   profiles:
-    active: luoyang_jianxi
+    active: wuxi_jiangyin
 
 # web访问端口号
 server:
@@ -13,5 +13,3 @@ epc:
   subsystem: tcgl/
   threadNum: 30
   cron: 0 0/1 * * * ?
-
-beanName: akeParkDevice

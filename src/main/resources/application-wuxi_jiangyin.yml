@@ -1,0 +1,35 @@
+# mqtt配置
+mqtt:
+  hostUrl: tcp://127.0.0.1:1883
+  username: admin
+  password: wanda@1234
+  client-id: IOT-EPC-Pj${epc.gcId}-tc
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+  sendtopic: project/gcId/report
+  setdownTopic: cloud/gcid/setdown
+
+# spring配置
+spring:
+  redis:
+    host: 127.0.0.1
+    port: 16379
+    password:
+  datasource:
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+    url: jdbc:sqlserver://192.168.1.230:1433;DatabaseName=parkmemo
+    username: sa
+    password: 123456
+    validationQuery: SELECT 1
+    max-active: 100
+    min-idle: 10
+    max-wait: 10000
+
+epc:
+  # 广场id
+  gcId: 3202810019
+
+beanName: ketuoParkDevice
