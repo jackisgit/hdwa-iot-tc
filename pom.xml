@@ -23,11 +23,17 @@
             <artifactId>sqljdbc4</artifactId>
             <version>4.0</version>
         </dependency>
+        <!-- 石家庄裕华、黄石港用下面这个版本 -->
+        <!--<dependency>-->
+            <!--<groupId>com.microsoft</groupId>-->
+            <!--<artifactId>sqljdbc4</artifactId>-->
+            <!--<version>3.0</version>-->
+        <!--</dependency>-->
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-jdbc</artifactId>
         </dependency>
-
     </dependencies>
 
 </project>

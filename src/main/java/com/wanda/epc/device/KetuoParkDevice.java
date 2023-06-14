@@ -36,6 +36,8 @@ public class KetuoParkDevice extends BaseDevice {
     public void sendMessage(DeviceMessage dm) {
         //如果数据变化则，发送emqx
         if (dm != null) {
+            dm.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
+            log.info("==============DeviceMessage: {}", JSONUtil.toJsonStr(dm));
             commonDevice.sendMessage(dm);
         }
     }
@@ -55,27 +57,23 @@ public class KetuoParkDevice extends BaseDevice {
                 if (Objects.nonNull(stateInfo)) {
                     if (state.equals("0")) {
                         stateInfo.setValue("0");
-                        stateInfo.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
                         sendMessage(stateInfo);
                     } else if (state.equals("1")) {
                         stateInfo.setValue("1");
-                        stateInfo.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
                         sendMessage(stateInfo);
                     }
-                    log.info("获取{}号车位状态：{}", addr, state.equals("0")?"空闲":"占用");
+                    log.info("获取{}号车位占用状态：{}", addr, state.equals("0") ? "空闲" : "占用");
                 }
                 DeviceMessage falutInfo = deviceParamMap.get(addr.concat("_faultStatus"));
                 if (Objects.nonNull(falutInfo)) {
                     if (state.equals("2")) {
                         falutInfo.setValue("1");
-                        falutInfo.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
                         sendMessage(falutInfo);
                     } else {
                         falutInfo.setValue("0");
-                        falutInfo.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
                         sendMessage(falutInfo);
                     }
-                    log.info("获取{}号车位状态：{}", addr, state.equals("2")?"故障":"正常");
+                    log.info("获取{}号车位故障状态：{}", addr, state.equals("2") ? "故障" : "正常");
                 }
             }
         }
