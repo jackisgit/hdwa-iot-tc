@@ -6,6 +6,7 @@ import com.wanda.epc.param.DeviceMessage;
 import com.wanda.epc.util.ConvertUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
@@ -25,12 +26,14 @@ import java.util.Objects;
 @Service
 public class AkeParkDevice extends BaseDevice {
 
-
     @Autowired
     private CommonDevice commonDevice;
 
     @Autowired
     private JdbcTemplate sqlServerJdbcTemple;
+
+    @Value("${epc.gcId}")
+    private String gcId;
 
 
     @Override
@@ -45,7 +48,13 @@ public class AkeParkDevice extends BaseDevice {
     @Override
     public boolean processData() throws Exception {
         //查询车位的状态信息
-        String sql = "select * from dbo.show_detector";
+        String sql;
+        // 呼市赛罕、石家庄裕华
+        if (Objects.equals(gcId, "1501050050") || Objects.equals(gcId, "1301080090")) {
+            sql = "select * from dbo.detector";
+        } else {
+            sql = "select * from dbo.show_detector";
+        }
         List<Map<String, Object>> maps = sqlServerJdbcTemple.queryForList(sql);
         log.info("=============maps: {}=============", JSONUtil.toJsonStr(maps));
         if (!CollectionUtils.isEmpty(maps)) {
