@@ -3,8 +3,8 @@ package com.wanda.epc.device;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
 import com.wanda.epc.param.DeviceMessage;
-import com.wanda.epc.util.ConvertUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -38,9 +38,9 @@ public class AkeParkDevice extends BaseDevice {
 
     @Override
     public void sendMessage(DeviceMessage dm) {
-        log.info("==============DeviceMessage: {}", JSONUtil.toJsonStr(dm));
         //如果数据变化则，发送emqx
         if (dm != null) {
+            log.info("==============DeviceMessage: {}", JSONUtil.toJsonStr(dm));
             commonDevice.sendMessage(dm);
         }
     }
@@ -56,7 +56,6 @@ public class AkeParkDevice extends BaseDevice {
             sql = "select * from dbo.show_detector";
         }
         List<Map<String, Object>> maps = sqlServerJdbcTemple.queryForList(sql);
-        log.info("=============maps: {}=============", JSONUtil.toJsonStr(maps));
         if (!CollectionUtils.isEmpty(maps)) {
             for (Map<String, Object> map : maps) {
                 //探测器在线状态   0：代表正常 1：代表离线 2：代表故障
@@ -66,49 +65,53 @@ public class AkeParkDevice extends BaseDevice {
                 String itemNo = map.get("ItemNo").toString();
 
                 //1.采集故障点位数据
-                DeviceMessage failStatus = deviceParamMap.get(itemNo.concat("_failurestatus"));
-                if (Objects.nonNull(failStatus)) {
-                    if (detectorStatus.equals("2")) {
-                        failStatus.setValue("1");
-                        failStatus.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                        log.info("艾科停车采集发送探头故障状态离线数据：{}", JSON.toJSONString(failStatus));
-                        sendMessage(failStatus);
-                    } else {
-                        failStatus.setValue("0");
-                        failStatus.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                        log.info("艾科停车采集发送探头故障状态在线数据：{}", JSON.toJSONString(failStatus));
-                        sendMessage(failStatus);
+                List<DeviceMessage> failStatusList = deviceParamListMap.get(itemNo.concat("_failurestatus"));
+                if (!CollectionUtils.isEmpty(failStatusList)) {
+                    for (DeviceMessage failStatus : failStatusList) {
+                        String opratorStatusString = failStatus.getOpratorStatusString();
+                        if (StringUtils.isNotBlank(opratorStatusString)) {
+                            failStatus.setValue(detectorStatus);
+                            sendMessage(failStatus);
+                        } else {
+                            if (detectorStatus.equals("2")) {
+                                failStatus.setValue("1");
+                                log.info("艾科停车采集发送探头故障状态离线数据：{}", JSON.toJSONString(failStatus));
+                                sendMessage(failStatus);
+                            } else {
+                                failStatus.setValue("0");
+                                log.info("艾科停车采集发送探头故障状态在线数据：{}", JSON.toJSONString(failStatus));
+                                sendMessage(failStatus);
+                            }
+                        }
                     }
                 }
                 //2.采集在离线点位数据
-                DeviceMessage onlineStatus = deviceParamMap.get(itemNo.concat("_onlinestatus"));
-                if (Objects.nonNull(onlineStatus)) {
-                    if (!detectorStatus.equals("1")) {
-                        onlineStatus.setValue("1");
-                        onlineStatus.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                        log.info("艾科停车采集发送探头在线数据：{}", JSON.toJSONString(onlineStatus));
-                        sendMessage(onlineStatus);
-                    }
-                    if (detectorStatus.equals("1")) {
-                        onlineStatus.setValue("0");
-                        onlineStatus.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                        log.info("艾科停车采集发送探头离线线数据：{}", JSON.toJSONString(onlineStatus));
-                        sendMessage(onlineStatus);
+                List<DeviceMessage> onlineStatusList = deviceParamListMap.get(itemNo.concat("_onlinestatus"));
+                if (!CollectionUtils.isEmpty(onlineStatusList)) {
+                    for (DeviceMessage onlineStatus : onlineStatusList) {
+                        String opratorStatusString = onlineStatus.getOpratorStatusString();
+                        if (StringUtils.isNotBlank(opratorStatusString)) {
+                            onlineStatus.setValue(detectorStatus);
+                            sendMessage(onlineStatus);
+                        } else {
+                            if (!detectorStatus.equals("1")) {
+                                onlineStatus.setValue("1");
+                                log.info("艾科停车采集发送探头在线数据：{}", JSON.toJSONString(onlineStatus));
+                                sendMessage(onlineStatus);
+                            }
+                            if (detectorStatus.equals("1")) {
+                                onlineStatus.setValue("0");
+                                log.info("艾科停车采集发送探头离线线数据：{}", JSON.toJSONString(onlineStatus));
+                                sendMessage(onlineStatus);
+                            }
+                        }
                     }
                 }
                 //3.采集占用点位数据
-                DeviceMessage occupyStatus = deviceParamMap.get(itemNo.concat("_occupystatus"));
-                if (Objects.nonNull(occupyStatus)) {
-                    if (occupy.equals("false")) {
-                        occupyStatus.setValue("0");
-                        occupyStatus.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                        log.info("艾科停车采集未占用车位数据：{}", JSON.toJSONString(occupyStatus));
-                        sendMessage(occupyStatus);
-                    }
-                    if (occupy.equals("true")) {
-                        occupyStatus.setValue("1");
-                        occupyStatus.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
-                        log.info("艾科停车采集发送占用数据：{}", JSON.toJSONString(occupyStatus));
+                List<DeviceMessage> occupyStatusList = deviceParamListMap.get(itemNo.concat("_occupystatus"));
+                if (!CollectionUtils.isEmpty(occupyStatusList)) {
+                    for (DeviceMessage occupyStatus : occupyStatusList) {
+                        occupyStatus.setValue(occupy);
                         sendMessage(occupyStatus);
                     }
                 }

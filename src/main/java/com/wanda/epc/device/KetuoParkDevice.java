@@ -2,8 +2,8 @@ package com.wanda.epc.device;
 
 import cn.hutool.json.JSONUtil;
 import com.wanda.epc.param.DeviceMessage;
-import com.wanda.epc.util.ConvertUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -11,7 +11,6 @@ import org.springframework.util.CollectionUtils;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * @author Liuruishuo
@@ -36,7 +35,6 @@ public class KetuoParkDevice extends BaseDevice {
     public void sendMessage(DeviceMessage dm) {
         //如果数据变化则，发送emqx
         if (dm != null) {
-            dm.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
             log.info("==============DeviceMessage: {}", JSONUtil.toJsonStr(dm));
             commonDevice.sendMessage(dm);
         }
@@ -47,33 +45,48 @@ public class KetuoParkDevice extends BaseDevice {
         //查询车位的状态信息
         String sql = "select * from dbo.infobusstate";
         List<Map<String, Object>> maps = sqlServerJdbcTemple.queryForList(sql);
-        log.info("=============maps: {}=============", JSONUtil.toJsonStr(maps));
         if (!CollectionUtils.isEmpty(maps)) {
             for (Map<String, Object> map : maps) {
                 String state = map.get("state").toString();
                 String addr = map.get("Addr").toString();
                 //1.采集故障点位数据
-                DeviceMessage stateInfo = deviceParamMap.get(addr.concat("_isOccupy"));
-                if (Objects.nonNull(stateInfo)) {
-                    if (state.equals("0")) {
-                        stateInfo.setValue("0");
-                        sendMessage(stateInfo);
-                    } else if (state.equals("1")) {
-                        stateInfo.setValue("1");
-                        sendMessage(stateInfo);
+                List<DeviceMessage> stateInfoList = deviceParamListMap.get(addr.concat("_isOccupy"));
+                if (!CollectionUtils.isEmpty(stateInfoList)) {
+                    for (DeviceMessage stateInfo : stateInfoList) {
+                        String opratorStatusString = stateInfo.getOpratorStatusString();
+                        if (StringUtils.isNotBlank(opratorStatusString)) {
+                            stateInfo.setValue(state);
+                            sendMessage(stateInfo);
+                        } else {
+                            if (state.equals("0")) {
+                                stateInfo.setValue("0");
+                                sendMessage(stateInfo);
+                            } else if (state.equals("1")) {
+                                stateInfo.setValue("1");
+                                sendMessage(stateInfo);
+                            }
+                        }
+                        log.info("获取{}号车位占用状态：{}", addr, state.equals("0") ? "空闲" : "占用");
                     }
-                    log.info("获取{}号车位占用状态：{}", addr, state.equals("0") ? "空闲" : "占用");
                 }
-                DeviceMessage falutInfo = deviceParamMap.get(addr.concat("_faultStatus"));
-                if (Objects.nonNull(falutInfo)) {
-                    if (state.equals("2")) {
-                        falutInfo.setValue("1");
-                        sendMessage(falutInfo);
-                    } else {
-                        falutInfo.setValue("0");
-                        sendMessage(falutInfo);
+                List<DeviceMessage> falutInfoList = deviceParamListMap.get(addr.concat("_faultStatus"));
+                if (!CollectionUtils.isEmpty(falutInfoList)) {
+                    for (DeviceMessage falutInfo : falutInfoList) {
+                        String opratorStatusString = falutInfo.getOpratorStatusString();
+                        if (StringUtils.isNotBlank(opratorStatusString)) {
+                            falutInfo.setValue(state);
+                            sendMessage(falutInfo);
+                        } else {
+                            if (state.equals("2")) {
+                                falutInfo.setValue("1");
+                                sendMessage(falutInfo);
+                            } else {
+                                falutInfo.setValue("0");
+                                sendMessage(falutInfo);
+                            }
+                        }
+                        log.info("获取{}号车位故障状态：{}", addr, state.equals("2") ? "故障" : "正常");
                     }
-                    log.info("获取{}号车位故障状态：{}", addr, state.equals("2") ? "故障" : "正常");
                 }
             }
         }
