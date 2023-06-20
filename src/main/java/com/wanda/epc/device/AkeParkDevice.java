@@ -1,17 +1,14 @@
 package com.wanda.epc.device;
 
-import cn.hutool.json.JSONUtil;
 import com.wanda.epc.dto.AkeParkDeviceDto;
 import com.wanda.epc.mapper.AkeParkDeviceMapper;
 import com.wanda.epc.param.DeviceMessage;
-import com.wanda.epc.util.ConvertUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
 import java.util.List;
-import java.util.Objects;
 
 /**
  * @author Liuruishuo
@@ -34,7 +31,6 @@ public class AkeParkDevice extends BaseDevice {
     @Override
     public void sendMessage(DeviceMessage dm) {
         if (dm != null) {
-            dm.setUpdateTime(ConvertUtil.getNowDateTime("yyyyMMddHHmmss"));
             commonDevice.sendMessage(dm);
         }
     }
@@ -42,27 +38,23 @@ public class AkeParkDevice extends BaseDevice {
     @Override
     public boolean processData() {
         List<AkeParkDeviceDto> akeParkDeviceDtoList = akeParkDeviceMapper.queryAkeParkDevice();
-        log.info("=============akeParkDeviceDtoList: {}=============", JSONUtil.toJsonStr(akeParkDeviceDtoList));
+//        log.info("=============akeParkDeviceDtoList: {}=============", JSONUtil.toJsonStr(akeParkDeviceDtoList));
         for (AkeParkDeviceDto akeParkDevice : akeParkDeviceDtoList) {
             String parkingSpaceId = akeParkDevice.getId();
             List<DeviceMessage> deviceMessageOnline = deviceParamListMap.get(parkingSpaceId + "_onlineStatus");
             if (!CollectionUtils.isEmpty(deviceMessageOnline)) {
                 deviceMessageOnline.forEach(device -> {
-                    if (Objects.nonNull(device)) {
-                        device.setValue(akeParkDevice.getEnable());
-                        log.info("采集到{}号车位的在离线状态：{}", parkingSpaceId, akeParkDevice.getEnable());
-                        sendMessage(device);
-                    }
+                    device.setValue(akeParkDevice.getEnable());
+                    log.info("采集到{}号车位的在离线状态：{}", parkingSpaceId, akeParkDevice.getEnable());
+                    sendMessage(device);
                 });
             }
             List<DeviceMessage> deviceMessageIsOccupy = deviceParamListMap.get(parkingSpaceId + "_isOccupy");
             if (!CollectionUtils.isEmpty(deviceMessageIsOccupy)) {
                 deviceMessageIsOccupy.forEach(device -> {
-                    if (Objects.nonNull(device)) {
-                        device.setValue(akeParkDevice.getInuse());
-                        log.info("采集到{}号车位的占用状态：{}", parkingSpaceId, akeParkDevice.getInuse());
-                        sendMessage(device);
-                    }
+                    device.setValue(akeParkDevice.getInuse());
+                    log.info("采集到{}号车位的占用状态：{}", parkingSpaceId, akeParkDevice.getInuse());
+                    sendMessage(device);
                 });
             }
         }
