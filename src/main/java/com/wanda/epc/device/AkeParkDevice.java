@@ -57,7 +57,7 @@ public class AkeParkDevice extends BaseDevice {
             }
             List<DeviceMessage> deviceMessageIsOccupy = deviceParamListMap.get(parkingSpaceId + "_isOccupy");
             if (!CollectionUtils.isEmpty(deviceMessageIsOccupy)) {
-                deviceMessageOnline.forEach(device -> {
+                deviceMessageIsOccupy.forEach(device -> {
                     if (Objects.nonNull(device)) {
                         device.setValue(akeParkDevice.getInuse());
                         log.info("采集到{}号车位的占用状态：{}", parkingSpaceId, akeParkDevice.getInuse());
