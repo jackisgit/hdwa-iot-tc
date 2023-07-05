@@ -23,7 +23,7 @@
             <artifactId>sqljdbc4</artifactId>
             <version>4.0</version>
         </dependency>
-        <!-- 黄石港、石家庄裕华、呼市赛罕用下面这个版本 -->
+        <!-- 洛阳涧西、黄石港、呼市赛罕、石家庄裕华用下面这个版本 -->
         <!--<dependency>-->
             <!--<groupId>com.microsoft</groupId>-->
             <!--<artifactId>sqljdbc4</artifactId>-->
