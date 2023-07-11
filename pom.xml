@@ -9,7 +9,7 @@
     </parent>
 
     <artifactId>iot_epc_tc</artifactId>
-    <version>1.0.0-R20230620</version>    <!--    大的版本升级修改第一位;大的bug修复-修改第二位;小的bug修复修改第三位;-->
+    <version>1.0.0-R20230711</version>    <!--    大的版本升级修改第一位;大的bug修复-修改第二位;小的bug修复修改第三位;-->
 
     <dependencies>
         <dependency>
@@ -23,7 +23,7 @@
             <artifactId>sqljdbc4</artifactId>
             <version>4.0</version>
         </dependency>
-        <!-- 洛阳涧西、黄石港、呼市赛罕、石家庄裕华用下面这个版本 -->
+        <!-- 洛阳涧西、黄石港、呼市赛罕、石家庄裕华、烟台芝罘用下面这个版本 -->
         <!--<dependency>-->
             <!--<groupId>com.microsoft</groupId>-->
             <!--<artifactId>sqljdbc4</artifactId>-->

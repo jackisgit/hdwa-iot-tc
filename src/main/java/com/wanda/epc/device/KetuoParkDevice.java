@@ -49,43 +49,58 @@ public class KetuoParkDevice extends BaseDevice {
             for (Map<String, Object> map : maps) {
                 String state = map.get("state").toString();
                 String addr = map.get("Addr").toString();
-                //1.采集故障点位数据
+                // 采集占用点位数据
                 List<DeviceMessage> stateInfoList = deviceParamListMap.get(addr.concat("_isOccupy"));
                 if (!CollectionUtils.isEmpty(stateInfoList)) {
                     for (DeviceMessage stateInfo : stateInfoList) {
                         String opratorStatusString = stateInfo.getOpratorStatusString();
                         if (StringUtils.isNotBlank(opratorStatusString)) {
                             stateInfo.setValue(state);
-                            sendMessage(stateInfo);
                         } else {
                             if (state.equals("0")) {
                                 stateInfo.setValue("0");
-                                sendMessage(stateInfo);
-                            } else if (state.equals("1")) {
+                            } else {
                                 stateInfo.setValue("1");
-                                sendMessage(stateInfo);
                             }
                         }
+                        sendMessage(stateInfo);
                         log.info("获取{}号车位占用状态：{}", addr, state.equals("0") ? "空闲" : "占用");
                     }
                 }
+                // 采集故障点位数据
                 List<DeviceMessage> falutInfoList = deviceParamListMap.get(addr.concat("_faultStatus"));
                 if (!CollectionUtils.isEmpty(falutInfoList)) {
                     for (DeviceMessage falutInfo : falutInfoList) {
                         String opratorStatusString = falutInfo.getOpratorStatusString();
                         if (StringUtils.isNotBlank(opratorStatusString)) {
                             falutInfo.setValue(state);
-                            sendMessage(falutInfo);
                         } else {
                             if (state.equals("2")) {
                                 falutInfo.setValue("1");
-                                sendMessage(falutInfo);
                             } else {
                                 falutInfo.setValue("0");
-                                sendMessage(falutInfo);
                             }
                         }
+                        sendMessage(falutInfo);
                         log.info("获取{}号车位故障状态：{}", addr, state.equals("2") ? "故障" : "正常");
+                    }
+                }
+                // 采集在离线点位数据
+                List<DeviceMessage> onlineStatusList = deviceParamListMap.get(addr.concat("_onlineStatus"));
+                if (!CollectionUtils.isEmpty(onlineStatusList)) {
+                    for (DeviceMessage onlineStatus : onlineStatusList) {
+                        String opratorStatusString = onlineStatus.getOpratorStatusString();
+                        if (StringUtils.isNotBlank(opratorStatusString)) {
+                            onlineStatus.setValue(state);
+                        } else {
+                            if (state.equals("2")) {
+                                onlineStatus.setValue("0");
+                            } else {
+                                onlineStatus.setValue("1");
+                            }
+                        }
+                        sendMessage(onlineStatus);
+                        log.info("获取{}号车位在离线状态：{}", addr, state.equals("2") ? "离线" : "在线");
                     }
                 }
             }
