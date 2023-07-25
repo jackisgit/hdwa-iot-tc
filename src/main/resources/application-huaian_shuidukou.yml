@@ -30,6 +30,6 @@ spring:
 
 epc:
   # 广场id
-  gcId: 3303030010
+  gcId: 3208120110
 
 beanName: akeParkDevice
