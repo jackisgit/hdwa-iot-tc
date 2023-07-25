@@ -11,6 +11,7 @@ import org.springframework.util.CollectionUtils;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * @author Liuruishuo
@@ -53,18 +54,20 @@ public class KetuoParkDevice extends BaseDevice {
                 List<DeviceMessage> stateInfoList = deviceParamListMap.get(addr.concat("_isOccupy"));
                 if (!CollectionUtils.isEmpty(stateInfoList)) {
                     for (DeviceMessage stateInfo : stateInfoList) {
-                        String opratorStatusString = stateInfo.getOpratorStatusString();
-                        if (StringUtils.isNotBlank(opratorStatusString)) {
-                            stateInfo.setValue(state);
-                        } else {
-                            if (state.equals("0")) {
-                                stateInfo.setValue("0");
+//                        if (!Objects.equals(state, "2")) {
+                            String opratorStatusString = stateInfo.getOpratorStatusString();
+                            if (StringUtils.isNotBlank(opratorStatusString)) {
+                                stateInfo.setValue(state);
                             } else {
-                                stateInfo.setValue("1");
+                                if (state.equals("0")) {
+                                    stateInfo.setValue("0");
+                                } else {
+                                    stateInfo.setValue("1");
+                                }
                             }
-                        }
+                            log.info("获取{}号车位占用状态：{}", addr, state.equals("0") ? "空闲" : "占用");
+//                        }
                         sendMessage(stateInfo);
-                        log.info("获取{}号车位占用状态：{}", addr, state.equals("0") ? "空闲" : "占用");
                     }
                 }
                 // 采集故障点位数据
