@@ -35,6 +35,8 @@ public class AkeParkDevice extends BaseDevice {
     @Value("${epc.gcId}")
     private String gcId;
 
+    @Value("${handle.projectId}")
+    private List<String> handleProjectList;
 
     @Override
     public void sendMessage(DeviceMessage dm) {
@@ -49,9 +51,7 @@ public class AkeParkDevice extends BaseDevice {
     public boolean processData() throws Exception {
         //查询车位的状态信息
         String sql;
-        // 呼市赛罕、石家庄裕华、烟台芝罘、福州仓山浦上
-        if (Objects.equals(gcId, "1501050050") || Objects.equals(gcId, "1301080090")
-                || Objects.equals(gcId, "3706020010") || Objects.equals(gcId, "3501040080")) {
+        if (handleProjectList.contains(gcId)) {
             sql = "select * from dbo.detector";
         } else {
             sql = "select * from dbo.show_detector";
