@@ -11,6 +11,7 @@ import org.springframework.util.CollectionUtils;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * @author chenxin
@@ -34,7 +35,7 @@ public class DahaiParkDevice extends BaseDevice {
     public void sendMessage(DeviceMessage dm) {
         //如果数据变化则，发送emqx
         if (dm != null) {
-            log.info("==============DeviceMessage: {}", JSONUtil.toJsonStr(dm));
+//            log.info("==============DeviceMessage: {}", JSONUtil.toJsonStr(dm));
             commonDevice.sendMessage(dm);
         }
     }
@@ -68,7 +69,25 @@ public class DahaiParkDevice extends BaseDevice {
                                 sendMessage(occupyStatus);
                             }
                         }
-                        log.info("获取{}号车位占用状态：{}", deviceID, carUse.equals("0") ? "空闲" : "占用");
+                        log.info("获取{}号车位占用状态：{}", deviceID, Objects.equals(occupyStatus.getValue(), "0") ? "空闲" : "占用");
+                    }
+                }
+                //2.采集故障点位数据
+                List<DeviceMessage> failStatusList = deviceParamListMap.get(deviceID.concat("_failurestatus"));
+                if (!CollectionUtils.isEmpty(failStatusList)) {
+                    for (DeviceMessage failStatus : failStatusList) {
+                        failStatus.setValue("0");
+                        sendMessage(failStatus);
+                        log.info("获取{}号车位故障状态：{}", deviceID, Objects.equals(failStatus.getValue(), "0") ? "正常" : "故障");
+                    }
+                }
+                //3.采集在离线点位数据
+                List<DeviceMessage> onlineStatusList = deviceParamListMap.get(deviceID.concat("_onlinestatus"));
+                if (!CollectionUtils.isEmpty(onlineStatusList)) {
+                    for (DeviceMessage onlineStatus : onlineStatusList) {
+                        onlineStatus.setValue("1");
+                        sendMessage(onlineStatus);
+                        log.info("获取{}号车位在离线状态：{}", deviceID, Objects.equals(onlineStatus.getValue(), "0") ? "离线" : "在线");
                     }
                 }
             }
