@@ -14,11 +14,13 @@ import javax.annotation.PostConstruct;
 import java.util.Map;
 
 /**
- * @program: iot_epc
- * @description: 停车采集
- * @author: liuruishuo
- * @create: 2022-11-08 17:07
- **/
+ * <p>
+ * 停车采集
+ * </p>
+ *
+ * @author chenxin
+ * @since 2023/9/7
+ */
 @Slf4j
 @Configuration
 @EnableScheduling
@@ -44,6 +46,9 @@ public class CommonTask {
 
     @Scheduled(cron = "${epc.cron}")
     public boolean processData() throws Exception {
+        // 故障状态：（0:正常，1:故障）
+        // 在离线状态：（0:离线，1:在线）
+        // 占用状态：（0:空闲，1:占用）
         return baseDevice.processData();
     }
 
