@@ -21,9 +21,13 @@ spring:
 
 epc:
   # 广场id
-  gcId: 4409820010
+  gcId: 3302050070
 
 beanName: parkDevice
 
 park:
-  ip: http://192.168.10.8:5000
+  key: A10001
+  ip: http://172.16.1.1:8180
+  version: V3.0.0
+  secret: uqvmk807oehIZ7wS
+  timestamp:

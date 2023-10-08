@@ -12,15 +12,19 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
+import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.HashMap;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 
 /**
  * <p>
@@ -43,18 +47,25 @@ public class ParkDevice extends BaseDevice {
     @Value("${epc.gatewayId}")
     private String gatewayId;
 
+    @Value("${park.key}")
+    private String key;
+
     @Value("${park.ip}")
     private String ip;
 
-    /**
-     * 获取车场树状表格
-     */
-    private static String parkURL = "/api/Park/GetParkTreeTable";
+    @Value("${park.version}")
+    private String version;
+
+    @Value("${park.secret}")
+    private String secret;
+
+    @Value("${park.timestamp}")
+    private String timestamp;
 
     /**
-     * 获取车位分页数据
+     * 获取车位状态
      */
-    private static String spaceURL = "/api/Park/GetPlaceParkingLotList";
+    private static String parkURL = "/mpgs/api/parkingSpace/getParkingSpaceInfo";
 
     @Override
     public void sendMessage(DeviceMessage dm) {
@@ -66,79 +77,104 @@ public class ParkDevice extends BaseDevice {
     @Override
     public boolean processData() {
         log.info("=====================开始进行停车采集=====================");
-        Map<String, Integer> parkStateMap = new HashMap<>();
-        JSONObject parkParam = new JSONObject();
-        parkParam.set("status", 1);
-        JSONObject parkObject = sendPost(ip + parkURL, JSONUtil.toJsonStr(parkParam));
-        JSONObject parkResult = parkObject.getJSONObject("result");
-        if (parkResult != null) {
-            JSONArray parkItem = parkResult.getJSONArray("item");
-            for (int i = 0; i < parkItem.size(); i++) {
-                JSONObject park = parkItem.getJSONObject(i);
-                Long parkId = park.getLong("id");
-                int totalParkingLot = park.getInt("totalParkingLot");
-                JSONObject spaceParam = new JSONObject();
-                spaceParam.set("pageIndex", 1);
-                spaceParam.set("maxResultCount", totalParkingLot);
-                spaceParam.set("queryDto", new JSONObject() {{
-                    set("parkId", parkId);
-                }});
-                JSONObject spaceObject = sendPost(ip + spaceURL, JSONUtil.toJsonStr(spaceParam));
-                JSONObject spaceResult = spaceObject.getJSONObject("result");
-                if (spaceResult != null) {
-                    JSONArray spaceItem = spaceResult.getJSONArray("item");
-                    for (int j = 0; j < spaceItem.size(); j++) {
-                        JSONObject space = spaceItem.getJSONObject(j);
-                        String no = space.getStr("no");
-                        int parkingLotStatus = space.getInt("parkingLotStatus");
-                        parkStateMap.put(no, parkingLotStatus);
-                    }
-                }
+        // 接口地址
+        String apiUrl = ip + "/mpgs/api/parkingSpace/getParkingSpaceInfo";
+        timestamp = StringUtils.isBlank(timestamp) ? generateTimestamp() : timestamp;
+
+        try {
+            URL url = new URL(apiUrl);
+            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestMethod("POST");
+            connection.setDoInput(true);
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=---------------------------1234567890");
+            OutputStream outputStream = connection.getOutputStream();
+            PrintWriter writer = new PrintWriter(new OutputStreamWriter(outputStream, StandardCharsets.UTF_8), true);
+            addFormField(writer, "key", key);
+            addFormField(writer, "timestamp", timestamp);
+            addFormField(writer, "version", version);
+            addFormField(writer, "recordStart", "1");
+            addFormField(writer, "pageSize", "1000");
+            // 计算并添加 sign 字段到请求体
+            List<String> params = new ArrayList<>();
+            params.add("key=" + key);
+            params.add("timestamp=" + timestamp);
+            params.add("version=" + version);
+            Collections.sort(params);
+            StringBuffer sb = new StringBuffer();
+            for (String param : params) {
+                sb.append(param).append("&");
             }
+            sb.append("secret=").append(secret);
+            addFormField(writer, "sign", calculateMD5(sb.toString()));
+
+            writer.println("-----------------------------1234567890--");
+            writer.flush();
+            writer.close();
+            int responseCode = connection.getResponseCode();
+            BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
+            String line;
+            StringBuilder response = new StringBuilder();
+            while ((line = reader.readLine()) != null) {
+                response.append(line);
+            }
+            reader.close();
+
+            if (responseCode == HttpURLConnection.HTTP_OK) {
+                JSONObject rootObject = new JSONObject(response);
+                System.err.println(JSONUtil.toJsonStr(rootObject));
+                // 检查ret是否等于0并且data中的list是否有数据
+                if (Objects.equals(rootObject.getInt("ret"), 0)) {
+                    JSONObject dataObject = rootObject.getJSONObject("data");
+                    JSONArray listArray = dataObject.getJSONArray("list");
+                    if (!listArray.isEmpty()) {
+                        for (Object item : listArray) {
+                            JSONObject parkingSpace = (JSONObject) item;
+                            String parkingSpaceNumber = parkingSpace.getStr("parkingSpaceNumber");
+                            Integer parkingSpaceStatus = parkingSpace.getInt("parkingSpaceStatus");
+                            // 1.采集占用点位数据
+                            List<DeviceMessage> occupyStatusList = deviceParamListMap.get(parkingSpaceNumber.concat("_occupystatus"));
+                            if (!CollectionUtils.isEmpty(occupyStatusList)) {
+                                for (DeviceMessage occupyStatus : occupyStatusList) {
+                                    if (Objects.equals(parkingSpaceStatus, 1)) {
+                                        occupyStatus.setValue("1");
+                                    } else {
+                                        occupyStatus.setValue("0");
+                                    }
+                                    sendMessage(occupyStatus);
+                                    log.info("停车采集发送占用状态数据：{}", JSON.toJSONString(occupyStatus));
+                                }
+                            }
+                            // 2.采集故障点位数据
+                            List<DeviceMessage> failStatusList = deviceParamListMap.get(parkingSpaceNumber.concat("_failurestatus"));
+                            if (!CollectionUtils.isEmpty(failStatusList)) {
+                                for (DeviceMessage failStatus : failStatusList) {
+                                    failStatus.setValue("0");
+                                    sendMessage(failStatus);
+                                    log.info("停车采集发送故障状态数据：{}", JSON.toJSONString(failStatus));
+                                }
+                            }
+                            // 3.采集在离线点位数据
+                            List<DeviceMessage> onlineStatusList = deviceParamListMap.get(parkingSpaceNumber.concat("_onlinestatus"));
+                            if (!CollectionUtils.isEmpty(onlineStatusList)) {
+                                for (DeviceMessage onlineStatus : onlineStatusList) {
+                                    onlineStatus.setValue("1");
+                                    sendMessage(onlineStatus);
+                                    log.info("停车采集发送在离线状态数据：{}", JSON.toJSONString(onlineStatus));
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    log.error("请求失败，服务器返回：{}", response.toString());
+                }
+            } else {
+                log.error("请求失败，服务器返回：{}", response.toString());
+            }
+            connection.disconnect();
+        } catch (Exception e) {
+            log.error(e.getMessage(), e);
         }
-        // 车位状态 0:离线 1:占用 2:空闲 3:预约 4:禁用 5:未绑定
-        log.info("parkStateMap: {}", JSONUtil.toJsonStr(parkStateMap));
-        parkStateMap.forEach((no, state) -> {
-            // 1.采集故障点位数据
-            List<DeviceMessage> failStatusList = deviceParamListMap.get(no.concat("_failurestatus"));
-            if (!CollectionUtils.isEmpty(failStatusList)) {
-                for (DeviceMessage failStatus : failStatusList) {
-                    if (state == 0) {
-                        failStatus.setValue("1");
-                    } else {
-                        failStatus.setValue("0");
-                    }
-                    sendMessage(failStatus);
-                    log.info("停车采集发送故障状态数据：{}", JSON.toJSONString(failStatus));
-                }
-            }
-            // 2.采集在离线点位数据
-            List<DeviceMessage> onlineStatusList = deviceParamListMap.get(no.concat("_onlinestatus"));
-            if (!CollectionUtils.isEmpty(onlineStatusList)) {
-                for (DeviceMessage onlineStatus : onlineStatusList) {
-                    if (state == 0) {
-                        onlineStatus.setValue("0");
-                    } else {
-                        onlineStatus.setValue("1");
-                    }
-                    sendMessage(onlineStatus);
-                    log.info("停车采集发送在离线状态数据：{}", JSON.toJSONString(onlineStatus));
-                }
-            }
-            // 3.采集占用点位数据
-            List<DeviceMessage> occupyStatusList = deviceParamListMap.get(no.concat("_occupystatus"));
-            if (!CollectionUtils.isEmpty(occupyStatusList)) {
-                for (DeviceMessage occupyStatus : occupyStatusList) {
-                    if (state == 1) {
-                        occupyStatus.setValue("1");
-                    } else {
-                        occupyStatus.setValue("0");
-                    }
-                    sendMessage(occupyStatus);
-                    log.info("停车采集发送占用状态数据：{}", JSON.toJSONString(occupyStatus));
-                }
-            }
-        });
         log.info("=====================停车采集完成=====================");
         return true;
     }
@@ -152,52 +188,33 @@ public class ParkDevice extends BaseDevice {
         return false;
     }
 
-    public static JSONObject sendPost(String url, String formData) {
-        HttpURLConnection connection = null;
-        BufferedReader reader = null;
+    public String calculateMD5(String input) {
         try {
-            URL urlObj = new URL(url);
-            connection = (HttpURLConnection) urlObj.openConnection();
-            connection.setRequestMethod("POST");
-            connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            connection.setDoOutput(true);
-            try (OutputStream os = connection.getOutputStream()) {
-                byte[] input = formData.getBytes("utf-8");
-                os.write(input, 0, input.length);
+            MessageDigest md = MessageDigest.getInstance("MD5");
+            byte[] messageDigest = md.digest(input.getBytes());
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : messageDigest) {
+                hexString.append(String.format("%02x", b));
             }
-            int responseCode = connection.getResponseCode();
-            if (responseCode == HttpURLConnection.HTTP_OK) {
-                reader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
-                StringBuilder response = new StringBuilder();
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    response.append(line);
-                }
-                if (StringUtils.isNotBlank(response.toString())) {
-                    return new JSONObject(response.toString());
-                }
-            }
-        } catch (Exception e) {
-            log.error("接口【" + url + "】调用失败，" + e.getMessage(), e);
-        } finally {
-            if (reader != null) {
-                try {
-                    reader.close();
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
-            }
-            if (connection != null) {
-                connection.disconnect();
-            }
+            return hexString.toString().toUpperCase();
+        } catch (NoSuchAlgorithmException e) {
+            e.printStackTrace();
+            return null;
         }
-        return new JSONObject();
     }
 
-//    public static void main(String[] args) {
-//        JSONObject jsonObject = new JSONObject();
-//        JSONObject aa = jsonObject.getJSONObject("aa");
-//        System.out.println(aa == null);
-//    }
+    public String generateTimestamp() {
+        Instant instant = Instant.now();
+        ZoneId zone = ZoneId.of("UTC");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss").withZone(zone);
+        return formatter.format(instant);
+    }
+
+    public void addFormField(PrintWriter writer, String fieldName, String fieldValue) {
+        writer.println("-----------------------------1234567890");
+        writer.println("Content-Disposition: form-data; name=\"" + fieldName + "\"");
+        writer.println();
+        writer.println(fieldValue);
+    }
 
 }
