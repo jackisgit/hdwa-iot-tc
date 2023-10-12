@@ -1,7 +1,7 @@
 # 环境配置
 spring:
   profiles:
-    active: ningbo_jiangbei
+    active: zhangzhou_xiangcheng
 
 # web访问端口号
 server:
