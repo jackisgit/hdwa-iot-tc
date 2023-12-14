@@ -1,26 +1,24 @@
 package com.wanda.epc.device;
 
-import cn.hutool.json.JSONArray;
-import cn.hutool.json.JSONObject;
-import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson.JSONPath;
 import com.wanda.epc.param.DeviceMessage;
+import com.wanda.epc.util.HttpClientUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
-import javax.annotation.Resource;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * <p>
- * 停车采集
+ * 德立云停车采集
  * </p>
  *
- * @author chenxin
- * @since 2023/9/7
+ * @author liurs
+ * @since 2023/12/14
  */
 @Slf4j
 @Service
@@ -29,14 +27,14 @@ public class ParkDevice extends BaseDevice {
     @Autowired
     private CommonDevice commonDevice;
 
-    @Resource
-    private ArtemisPost artemisPost;
+    @Value("${park.url}")
+    private String url;
 
-    @Value("${epc.gcId}")
-    private String gcId;
+    @Value("${park.lotStateUrl}")
+    private String lotStateUrl;
 
-    @Value("${epc.gatewayId}")
-    private String gatewayId;
+    @Value("${park.deviceStateUrl}")
+    private String deviceStateUrl;
 
     @Override
     public void sendMessage(DeviceMessage dm) {
@@ -49,47 +47,16 @@ public class ParkDevice extends BaseDevice {
     public boolean processData() {
         log.info("=====================开始进行停车采集=====================");
         try {
-            JSONObject jsonObject = new JSONObject(artemisPost.callPostApiGetParkList());
-            System.err.println(jsonObject);
-            if (Objects.equals(jsonObject.getInt("code"), 0)) {
-                JSONObject dataObject = jsonObject.getJSONObject("data");
-                JSONArray listArray = dataObject.getJSONArray("list");
-                if (!listArray.isEmpty()) {
-                    for (Object item : listArray) {
-                        JSONObject park = (JSONObject) item;
-                        String spaceNo = park.getStr("spaceNo");
-                        Integer state = park.getInt("state");
-                        // 1.采集占用点位数据
-                        List<DeviceMessage> occupyStatusList = deviceParamListMap.get(spaceNo.concat("_occupystatus"));
-                        if (!CollectionUtils.isEmpty(occupyStatusList)) {
-                            for (DeviceMessage occupyStatus : occupyStatusList) {
-                                if (Objects.equals(state, 1)) {
-                                    occupyStatus.setValue("1");
-                                } else {
-                                    occupyStatus.setValue("0");
-                                }
-                                sendMessage(occupyStatus);
-                                log.info("停车采集发送占用状态数据：{}", JSON.toJSONString(occupyStatus));
-                            }
-                        }
-                        // 2.采集故障点位数据
-                        List<DeviceMessage> failStatusList = deviceParamListMap.get(spaceNo.concat("_failurestatus"));
-                        if (!CollectionUtils.isEmpty(failStatusList)) {
-                            for (DeviceMessage failStatus : failStatusList) {
-                                failStatus.setValue("0");
-                                sendMessage(failStatus);
-                                log.info("停车采集发送故障状态数据：{}", JSON.toJSONString(failStatus));
-                            }
-                        }
-                        // 3.采集在离线点位数据
-                        List<DeviceMessage> onlineStatusList = deviceParamListMap.get(spaceNo.concat("_onlinestatus"));
-                        if (!CollectionUtils.isEmpty(onlineStatusList)) {
-                            for (DeviceMessage onlineStatus : onlineStatusList) {
-                                onlineStatus.setValue("1");
-                                sendMessage(onlineStatus);
-                                log.info("停车采集发送在离线状态数据：{}", JSON.toJSONString(onlineStatus));
-                            }
-                        }
+            List<JSONObject> lotStateList = queryLotState();
+            for (JSONObject lotState :lotStateList){
+                String name = lotState.getString("name");
+                String state = lotState.getString("state");
+                List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(name);
+                if (!CollectionUtils.isEmpty(deviceMessagesList)){
+                    for (DeviceMessage deviceMessage : deviceMessagesList){
+                        deviceMessage.setValue(state);
+                        sendMessage(deviceMessage);
+                        log.info("{}设备 车位名称:{} 值:{} ", deviceMessage.getEqId(), name, state);
                     }
                 }
             }
@@ -100,12 +67,30 @@ public class ParkDevice extends BaseDevice {
         return true;
     }
 
+
+    /***
+     * 获取车位状态
+     * state车位状态（0：无车、1：有车）
+     */
+    public List<JSONObject> queryLotState() {
+        String result = HttpClientUtil.getHttp(url + lotStateUrl,null);
+        List<JSONObject> lotStateList = (List) JSONPath.eval(result, "$.list");
+        return lotStateList;
+    }
+
+    /***
+     * 获取设备状态
+     * state设备状态（0：离线、1：在线）
+     */
+    public void queryDeviceState() {
+
+    }
     @Override
     public void dispatchCommand(String meter, Integer funcid, String value, String message) {
     }
 
     @Override
-    public boolean processData(String... obj) throws Exception {
+    public boolean processData(String... obj) {
         return false;
     }
 
