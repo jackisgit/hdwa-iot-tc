@@ -51,12 +51,34 @@ public class ParkDevice extends BaseDevice {
             for (JSONObject lotState :lotStateList){
                 String name = lotState.getString("name");
                 String state = lotState.getString("state");
-                List<DeviceMessage> deviceMessagesList = deviceParamListMap.get(name);
-                if (!CollectionUtils.isEmpty(deviceMessagesList)){
-                    for (DeviceMessage deviceMessage : deviceMessagesList){
+                List<DeviceMessage> stateMessagesList = deviceParamListMap.get(name+"_state");
+                if (!CollectionUtils.isEmpty(stateMessagesList)){
+                    for (DeviceMessage deviceMessage : stateMessagesList){
                         deviceMessage.setValue(state);
                         sendMessage(deviceMessage);
+                        log.info("车位名称:{}  的状态值: {}", name, state);
+                    }
+                }
+                String alarm = lotState.getString("alarm");
+                List<DeviceMessage> alarmMessagesList = deviceParamListMap.get(name+"_alarm");
+                if (!CollectionUtils.isEmpty(alarmMessagesList)){
+                    for (DeviceMessage deviceMessage : alarmMessagesList){
+                        deviceMessage.setValue(alarm);
+                        sendMessage(deviceMessage);
                         log.info("{}设备 车位名称:{} 值:{} ", deviceMessage.getEqId(), name, state);
+                    }
+                }
+            }
+            List<JSONObject> deviceStateList = queryDeviceState();
+            for (JSONObject deviceState :deviceStateList) {
+                String ip = deviceState.getString("ip");
+                String state = deviceState.getString("state");
+                List<DeviceMessage> stateMessagesList = deviceParamListMap.get(ip + "_state");
+                if (!CollectionUtils.isEmpty(stateMessagesList)) {
+                    for (DeviceMessage deviceMessage : stateMessagesList) {
+                        deviceMessage.setValue(state);
+                        sendMessage(deviceMessage);
+                        log.info("探测器:{}  的状态值: {}", ip, state);
                     }
                 }
             }
@@ -82,9 +104,12 @@ public class ParkDevice extends BaseDevice {
      * 获取设备状态
      * state设备状态（0：离线、1：在线）
      */
-    public void queryDeviceState() {
-
+    public List<JSONObject> queryDeviceState() {
+        String result = HttpClientUtil.getHttp(url + deviceStateUrl,null);
+        List<JSONObject> deviceStateList = (List) JSONPath.eval(result, "$.nodeStateList");
+        return deviceStateList;
     }
+
     @Override
     public void dispatchCommand(String meter, Integer funcid, String value, String message) {
     }
