@@ -1,7 +1,7 @@
 # 环境配置
 spring:
   profiles:
-    active: zhangzhou_xiangcheng
+    active: suining_shehong
 
 # web访问端口号
 server:
@@ -12,7 +12,7 @@ epc:
   gatewayId: TC
   subsystem: tcgl/
   threadNum: 30
-  cron: 0 0/1 * * * ?
+  cron: 0 0/3 * * * ?
 
 full-sync:
   cron: 15 0/4 * * * ?

@@ -18,8 +18,8 @@ import java.util.Map;
  * 停车采集
  * </p>
  *
- * @author chenxin
- * @since 2023/9/7
+ * @author liurs
+ * @since 2024/01/18
  */
 @Slf4j
 @Configuration

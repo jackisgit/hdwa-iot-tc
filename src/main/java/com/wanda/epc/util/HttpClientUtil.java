@@ -22,7 +22,7 @@ public class HttpClientUtil {
     private static final Charset UTF_8 = Charset.forName("UTF-8");
     public static final String POST = "POST";
     public static final String GET = "GET";
-    public static final int TIMEOUT = 30000;
+    public static final int TIMEOUT = 90000;
     public static final int FILE_TIMEOUT = 300000;
 
     /**
@@ -64,7 +64,7 @@ public class HttpClientUtil {
      */
     public static String getHttp(String serverUrl, Map<String, String> params, Map<String, String> headers,
                                  Integer time) {
-//        logger.info("\n【请求地址】: {} \n【请求参数】: {} \n【请求头部】: {}", serverUrl, params, headers);
+        logger.info("\n【请求地址】: {} \n【请求参数】: {} \n【请求头部】: {}", serverUrl, params, headers);
         HttpURLConnection conn = null;
         BufferedReader br = null;
         try {
@@ -112,7 +112,7 @@ public class HttpClientUtil {
             while ((line = br.readLine()) != null) {
                 result.append(line);
             }
-//            logger.info("\n【响应数据】: {} ", result);
+            logger.info("\n【响应数据】: {} ", result);
             // JSON处理
             return result.toString();
         } catch (Exception e) {
