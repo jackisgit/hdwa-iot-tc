@@ -14,9 +14,9 @@ import java.util.Map;
 import static java.util.Arrays.sort;
 
 /**
- *@description 车安门禁token工具类
- *@author LianYanFei
- *@date 2023/7/27
+ *@description 车安停车token工具类
+ *@author liurs
+ *@date 2024/01/24
  */
 public class TokenGenerateUtil {
 

@@ -2,7 +2,7 @@
 epc:
   gatewayId: TC
   gcId: 1401050070
-  subsystem: mjgl/
+  subsystem: tcgl/
   threadNum: 5
 park:
   #车位状态
