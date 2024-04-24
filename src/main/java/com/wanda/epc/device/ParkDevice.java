@@ -2,7 +2,6 @@ package com.wanda.epc.device;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.JSONPath;
 import com.wanda.epc.param.DeviceMessage;
 import com.wanda.epc.util.HttpClientUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -54,14 +53,14 @@ public class ParkDevice extends BaseDevice {
         log.info("=====================开始进行停车采集=====================");
         try {
             List<JSONObject> floorList = queryFloor();
-            floorList.forEach(floor->{
+            floorList.forEach(floor -> {
                 String floorId = floor.getString("MapID");
                 List<JSONObject> objectList = queryParkStatus(floorId);
-                objectList.forEach(object->{
+                objectList.forEach(object -> {
                     //0无车 1有车 2故障
                     String busnumber = object.getString("Busnumber");
                     String state = object.getString("State");
-                    List<DeviceMessage> failStatusList = deviceParamListMap.get(busnumber+"_failurestatus");
+                    List<DeviceMessage> failStatusList = deviceParamListMap.get(busnumber + "_failurestatus");
                     if (!CollectionUtils.isEmpty(failStatusList)) {
                         for (DeviceMessage failStatus : failStatusList) {
                             if (state.equals("2")) {
@@ -73,7 +72,7 @@ public class ParkDevice extends BaseDevice {
                             log.info("停车采集发送在故障状态数据：{}", JSON.toJSONString(failStatus));
                         }
                     }
-                    List<DeviceMessage> onlineStatusList = deviceParamListMap.get(busnumber+"_onlinestatus");
+                    List<DeviceMessage> onlineStatusList = deviceParamListMap.get(busnumber + "_onlinestatus");
                     if (!CollectionUtils.isEmpty(onlineStatusList)) {
                         for (DeviceMessage onlineStatus : onlineStatusList) {
                             if (state.equals("2")) {
@@ -85,7 +84,7 @@ public class ParkDevice extends BaseDevice {
                             log.info("停车采集发送在线状态数据：{}", JSON.toJSONString(onlineStatus));
                         }
                     }
-                    List<DeviceMessage> occupyStatusList = deviceParamListMap.get(busnumber+"_occupystatus");
+                    List<DeviceMessage> occupyStatusList = deviceParamListMap.get(busnumber + "_occupystatus");
                     if (!CollectionUtils.isEmpty(occupyStatusList)) {
                         for (DeviceMessage occupyStatus : occupyStatusList) {
                             if (state.equals("1")) {
@@ -123,11 +122,11 @@ public class ParkDevice extends BaseDevice {
         params.put("mapid", floorId);
         params.put("temp", tempTime);
         String result = HttpClientUtil.getHttp(url + floorParkUrl, params);
-        List<JSONObject> floorParkList =  JSON.parseArray(result, JSONObject.class);
+        List<JSONObject> floorParkList = JSON.parseArray(result, JSONObject.class);
         return floorParkList;
     }
 
-    private String getTempTime(){
+    private String getTempTime() {
         LocalDateTime now = LocalDateTime.now().minus(3, ChronoUnit.MINUTES);
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
         return now.format(formatter);
