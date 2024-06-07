@@ -147,7 +147,7 @@ public class HttpClientUtil {
      * @param params
      * @return
      */
-    public static String postHttp(String serverUrl, Map<String, String> params) {
+    public static String postHttp(String serverUrl, Map<String, Object> params) {
         return postHttp(serverUrl, params, null);
     }
 
@@ -159,7 +159,7 @@ public class HttpClientUtil {
      * @param headers
      * @return
      */
-    public static String postHttp(String serverUrl, Map<String, String> params, Map<String, String> headers) {
+    public static String postHttp(String serverUrl, Map<String, Object> params, Map<String, String> headers) {
         return postHttp(serverUrl, params, headers, POST, TIMEOUT);
     }
 
@@ -171,7 +171,7 @@ public class HttpClientUtil {
      * @param timeout
      * @return
      */
-    public static String postHttp(String serverUrl, Map<String, String> params, Map<String, String> headers,
+    public static String postHttp(String serverUrl, Map<String, Object> params, Map<String, String> headers,
                                   String type, int timeout) {
         logger.info("\n【请求地址】: {} \n【请求参数】: {} \n【请求头部】: {}", serverUrl, params, headers);
         HttpURLConnection conn = null;
@@ -196,7 +196,7 @@ public class HttpClientUtil {
             // 构建请求参数
             StringBuilder sbParam = new StringBuilder();
             if (mapIsNotEmpty(params)) {
-                for (Map.Entry<String, String> entry : params.entrySet()) {
+                for (Map.Entry<String, Object> entry : params.entrySet()) {
                     sbParam.append(entry.getKey());
                     sbParam.append("=");
                     sbParam.append(entry.getValue());

@@ -21,13 +21,15 @@ spring:
 
 epc:
   # 广场id
-  gcId: 5109221010
+  gcId: 6401040090
 
 beanName: parkDevice
 
 park:
-  url: http://10.133.96.92
-  #车位状态
-  getFloorUrl: /GFloor.asp
-  #设备状态
-  getFloorParkUrl: /GFloorpark.asp
+  url: http://172.16.30.253:8083
+#  接入编码
+  appCode: 951002621
+  #  验证
+  secret: b3f7bda00d55b5efe5af81c45bf36176
+#  楼层车位状态查询
+  getSpaceStatus: /v1/open/getSpaceStatus

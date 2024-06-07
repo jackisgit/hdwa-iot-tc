@@ -46,9 +46,6 @@ public class CommonTask {
 
     @Scheduled(cron = "${epc.cron}")
     public boolean processData() throws Exception {
-        // 故障状态：（0:正常，1:故障）
-        // 在离线状态：（0:离线，1:在线）
-        // 占用状态：（0:空闲，1:占用）
         return baseDevice.processData();
     }
 

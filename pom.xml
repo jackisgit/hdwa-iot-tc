@@ -9,7 +9,7 @@
     </parent>
 
     <artifactId>iot_epc_tc_http_ketuo</artifactId>
-    <version>1.0.0-R20240118</version>    <!--    大的版本升级修改第一位;大的bug修复-修改第二位;小的bug修复修改第三位;-->
+    <version>1.0.0-R20240606</version>    <!--    大的版本升级修改第一位;大的bug修复-修改第二位;小的bug修复修改第三位;-->
 
     <dependencies>
         <dependency>
@@ -26,17 +26,17 @@
         </dependency>
     </dependencies>
 
-    <build>
+    <!--<build>
         <plugins>
             <plugin>
-                <!-- https://gitee.com/roseboy/classfinal -->
+                &lt;!&ndash; https://gitee.com/roseboy/classfinal &ndash;&gt;
                 <groupId>net.roseboy</groupId>
                 <artifactId>classfinal-maven-plugin</artifactId>
                 <version>1.2.1</version>
                 <configuration>
-                    <password>#</password><!--加密打包之后pom.xml会被删除，不用担心在jar包里找到此密码-->
+                    <password>#</password>&lt;!&ndash;加密打包之后pom.xml会被删除，不用担心在jar包里找到此密码&ndash;&gt;
                     <packages>com.wanda</packages>
-                    <!--                        <cfgfiles>*.yml</cfgfiles>-->
+                    &lt;!&ndash;                        <cfgfiles>*.yml</cfgfiles>&ndash;&gt;
                     <excludes>org.spring</excludes>
                     <code>
                         A3C797D2AB2083FAF17733B9F531429ED41D8CD98F00B204E9800998ECF8427ED41D8CD98F00B204E9800998ECF8427E
@@ -52,6 +52,6 @@
                 </executions>
             </plugin>
         </plugins>
-    </build>
+    </build>-->
 
 </project>
