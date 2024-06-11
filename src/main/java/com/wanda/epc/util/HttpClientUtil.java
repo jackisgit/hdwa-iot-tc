@@ -1,6 +1,14 @@
 package com.wanda.epc.util;
 
+import com.alibaba.fastjson.JSONObject;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.http.HttpEntity;
+import org.apache.http.client.methods.CloseableHttpResponse;
+import org.apache.http.client.methods.HttpPost;
+import org.apache.http.entity.StringEntity;
+import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.impl.client.HttpClients;
+import org.apache.http.util.EntityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -137,6 +145,30 @@ public class HttpClientUtil {
         return null;
     }
 
+    public static JSONObject post(String url, JSONObject requestBody) throws Exception {
+        // 创建HttpClient实例
+        try (CloseableHttpClient httpClient = HttpClients.createDefault()) {
+            // 创建HttpPost实例
+            HttpPost httpPost = new HttpPost(url);
+            // 设置请求体（这里是JSON格式，根据需要调整）
+            StringEntity entity = new StringEntity(requestBody.toString());
+            httpPost.setEntity(entity);
+            httpPost.setHeader("Accept", "application/json");
+            httpPost.setHeader("Content-type", "application/json");
+            // 执行请求
+            try (CloseableHttpResponse response = httpClient.execute(httpPost)) {
+                // 处理响应
+                System.out.println("Response Status: " + response.getStatusLine().getStatusCode());
+                HttpEntity responseEntity = response.getEntity();
+                if (responseEntity != null) {
+                    System.out.println("Response Content: " + EntityUtils.toString(responseEntity));
+                    return JSONObject.parseObject(EntityUtils.toString(responseEntity));
+                }
+            }
+        }
+        return null;
+}
+
     // HTTP POST请求
     ///////////////////////////////////////////////////////////////////////////////////
 
@@ -271,7 +303,7 @@ public class HttpClientUtil {
      */
     public static String postJson(String serverUrl, Map<String, String> urlParams, Map<String, String> headers,
                                   String jsonParam) {
-//        logger.info("\n【请求地址】: {} \n【请求参数】: {} \n【请求头部】: {}\n【请求JSON】: {}", serverUrl, urlParams, headers, jsonParam);
+        logger.info("\n【请求地址】: {} \n【请求参数】: {} \n【请求头部】: {}\n【请求JSON】: {}", serverUrl, urlParams, headers, jsonParam);
         HttpURLConnection conn = null;
         OutputStreamWriter osw = null;
         BufferedReader br = null;
@@ -288,7 +320,6 @@ public class HttpClientUtil {
                         sbParam.append("&");
                     }
                 }
-
             }
             // 发送请求
             URL url = new URL(sbParam.toString());
@@ -337,7 +368,7 @@ public class HttpClientUtil {
             while ((line = br.readLine()) != null) {
                 result.append(line);
             }
-//            logger.info("\n【响应数据】: {} ", result);
+            logger.info("\n【响应数据】: {} ", result);
             // JSON处理
             return result.toString();
         } catch (Exception e) {
