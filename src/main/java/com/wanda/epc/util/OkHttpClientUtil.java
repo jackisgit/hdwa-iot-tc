@@ -38,7 +38,6 @@ public class OkHttpClientUtil {
         Request request = new Request.Builder()
                 .url(ur)
                 .post(res)
-                .addHeader("Content-Type", "application/json;charset=UTF-8")
                 .build();
         // 执行 POST 请求并接收响应
         Response response = httpClient.newCall(request).execute();

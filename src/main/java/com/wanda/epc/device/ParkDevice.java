@@ -1,20 +1,21 @@
 package com.wanda.epc.device;
 
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.wanda.epc.param.DeviceMessage;
-import com.wanda.epc.util.HttpClientUtil;
+import com.wanda.epc.util.OkHttpClientUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.DigestUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -55,49 +56,40 @@ public class ParkDevice extends BaseDevice {
     public boolean processData() {
         log.info("=====================开始进行停车采集=====================");
         try {
+            //是否占用和故障
             getSpaceStatus().forEach(object -> {
                 JSONObject data = (JSONObject) object;
-                log.warn("停车采集数据：{}", data);
+                log.debug("停车采集数据：{}", data);
 
-                //0无车 1有车 2故障
-                //String busnumber = data.getString("Busnumber");
-                //String state = data.getString("State");
-                //List<DeviceMessage> failStatusList = deviceParamListMap.get(busnumber + "_failurestatus");
-                //if (!CollectionUtils.isEmpty(failStatusList)) {
-                //    for (DeviceMessage failStatus : failStatusList) {
-                //        if (state.equals("2")) {
-                //            failStatus.setValue("1");
-                //        } else {
-                //            failStatus.setValue("0");
-                //        }
-                //        sendMessage(failStatus);
-                //        log.info("停车采集发送在故障状态数据：{}", JSON.toJSONString(failStatus));
-                //    }
-                //}
-                //List<DeviceMessage> onlineStatusList = deviceParamListMap.get(busnumber + "_onlinestatus");
-                //if (!CollectionUtils.isEmpty(onlineStatusList)) {
-                //    for (DeviceMessage onlineStatus : onlineStatusList) {
-                //        if (state.equals("2")) {
-                //            onlineStatus.setValue("0");
-                //        } else {
-                //            onlineStatus.setValue("1");
-                //        }
-                //        sendMessage(onlineStatus);
-                //        log.info("停车采集发送在线状态数据：{}", JSON.toJSONString(onlineStatus));
-                //    }
-                //}
-                //List<DeviceMessage> occupyStatusList = deviceParamListMap.get(busnumber + "_occupystatus");
-                //if (!CollectionUtils.isEmpty(occupyStatusList)) {
-                //    for (DeviceMessage occupyStatus : occupyStatusList) {
-                //        if (state.equals("1")) {
-                //            occupyStatus.setValue("1");
-                //        } else {
-                //            occupyStatus.setValue("0");
-                //        }
-                //        sendMessage(occupyStatus);
-                //        log.info("停车采集发送占用状态数据：{}", JSON.toJSONString(occupyStatus));
-                //    }
-                //}
+                //故障点位 2故障
+                String spaceNo = data.getString("spaceNo");
+                String status = data.getString("status");
+
+                List<DeviceMessage> failStatusList = deviceParamListMap.get(spaceNo + "_faultStatus");
+                if (!CollectionUtils.isEmpty(failStatusList)) {
+                    for (DeviceMessage failStatus : failStatusList) {
+                        if ("2".equals(status)) {
+                            failStatus.setValue("1");
+                        } else {
+                            failStatus.setValue("0");
+                        }
+                        sendMessage(failStatus);
+                        log.info("停车采集发送在故障状态数据：{}", JSON.toJSONString(failStatus));
+                    }
+                }
+                //是否占用点位 0无车 1有车
+                List<DeviceMessage> occupyStatusList = deviceParamListMap.get(spaceNo + "_isOccupy");
+                if (!CollectionUtils.isEmpty(occupyStatusList)) {
+                    for (DeviceMessage occupyStatus : occupyStatusList) {
+                        if ("1".equals(status)) {
+                            occupyStatus.setValue("1");
+                        } else {
+                            occupyStatus.setValue("0");
+                        }
+                        sendMessage(occupyStatus);
+                        log.info("停车采集发送占用状态数据：{}", JSON.toJSONString(occupyStatus));
+                    }
+                }
             });
         } catch (Exception e) {
             log.error("车位状态采集失败, " + e.getMessage(), e);
@@ -111,29 +103,23 @@ public class ParkDevice extends BaseDevice {
      *
      * @return
      */
-    private JSONArray getSpaceStatus() {
-        Map<String, Object> params = new HashMap<>(16);
-        Map<String, Object> data = new HashMap<>(16);
+    private JSONArray getSpaceStatus() throws Exception {
+        JSONObject params = new JSONObject();
+        JSONObject data = new JSONObject();
         long timeMillis = System.currentTimeMillis();
         String cmd = "getSpaceStatus";
         data.put("areaId", -1);
         data.put("floorId", -1);
-
         params.put("data", data);
         params.put("cmd", cmd);
         params.put("ts", timeMillis);
-        log.warn("加密前：" + cmd + "+" + timeMillis + "+" + appCode + "+" + secret);
-        params.put("sign", encrypt(cmd + timeMillis + appCode + secret));
-
-        String result = HttpClientUtil.postHttp(url + getSpaceStatus, params);
-        return ((JSONObject) JSONObject.parse(result)).getJSONArray("content");
+        params.put("appCode", appCode);
+        String sign = DigestUtils.md5DigestAsHex((cmd + timeMillis + appCode + secret).getBytes(StandardCharsets.UTF_8));
+        params.put("sign", sign);
+        JSONObject jsonObject = OkHttpClientUtil.httpPost(params, url + getSpaceStatus);
+        return jsonObject.getJSONArray("content");
     }
 
-    private String getTempTime() {
-        LocalDateTime now = LocalDateTime.now().minus(3, ChronoUnit.MINUTES);
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-        return now.format(formatter);
-    }
 
     @Override
     public void dispatchCommand(String meter, Integer funcid, String value, String message) {
