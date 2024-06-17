@@ -13,18 +13,14 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.util.DigestUtils;
 
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.List;
-import java.util.Map;
 
 /**
  * <p>
- * http科托停车采集
+ * http科拓停车采集
  * </p>
  *
- * @author liurs
- * @since 2023/12/14
+ * @since 2024/6/13
  */
 @Slf4j
 @Service
@@ -128,30 +124,6 @@ public class ParkDevice extends BaseDevice {
     @Override
     public boolean processData(String... obj) {
         return false;
-    }
-
-
-    /**
-     * 加密
-     *
-     * @param input
-     * @return
-     */
-    public String encrypt(String input) {
-        try {
-            // 创建MD5 MessageDigest实例
-            MessageDigest md = MessageDigest.getInstance("MD5");
-            // 更新输入字符串的字节
-            byte[] bytes = md.digest(input.getBytes());
-            // 将字节数组转换为16进制字符串
-            StringBuilder sb = new StringBuilder();
-            for (byte b : bytes) {
-                sb.append(String.format("%02x", 0xFF & b));
-            }
-            return sb.toString();
-        } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException("MD5 not supported", e);
-        }
     }
 
 }

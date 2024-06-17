@@ -8,8 +8,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * 停车采集
  * </p>
  *
- * @author chenxin
- * @since 2023/9/7
+ * @since 2024/6/13
  */
 @SpringBootApplication
 public class IotEpcTcApplication {

@@ -18,8 +18,7 @@ import java.util.Map;
  * 停车采集
  * </p>
  *
- * @author liurs
- * @since 2024/01/18
+ * @since 2024/6/13
  */
 @Slf4j
 @Configuration

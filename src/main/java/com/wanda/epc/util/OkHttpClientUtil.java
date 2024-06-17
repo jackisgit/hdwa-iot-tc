@@ -9,9 +9,10 @@ import okhttp3.Response;
 import java.util.concurrent.TimeUnit;
 
 /**
- * @author abao
- * @since 2023/8/15
  * http请求
+ *
+ * @author abao
+ * @since 2024/6/13
  */
 public class OkHttpClientUtil {
 
