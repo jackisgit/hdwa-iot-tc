@@ -41,6 +41,10 @@ public class ParkDevice extends BaseDevice {
     @Value("${park.getSpaceStatus}")
     private String getSpaceStatus;
 
+    @Value("${park.getDeviceInfoPageStatus}")
+    private String getDeviceInfoPageStatus;
+
+
     @Override
     public void sendMessage(DeviceMessage dm) {
         if (dm != null) {
@@ -55,7 +59,7 @@ public class ParkDevice extends BaseDevice {
             //是否占用和故障
             getSpaceStatus().forEach(object -> {
                 JSONObject data = (JSONObject) object;
-                log.debug("停车采集数据：{}", data);
+                log.debug("停车采集数据-占用和故障：{}", data);
 
                 //故障点位 2故障
                 String spaceNo = data.getString("spaceNo");
@@ -87,6 +91,28 @@ public class ParkDevice extends BaseDevice {
                     }
                 }
             });
+            //在离线
+            getOnlineStatus().forEach(o -> {
+                JSONObject data = (JSONObject) o;
+                log.debug("停车采集数据-在离线状态：{}", data);
+                //一个ip对应多个设备
+                String ip = data.getString("deviceAddrIp");
+                //在线状态 0离线 1在线
+                String onlineStatus = data.getString("onlineStatus");
+
+                List<DeviceMessage> onlineStatusList = deviceParamListMap.get(ip + "_onlineStatus");
+                if (!CollectionUtils.isEmpty(onlineStatusList)) {
+                    for (DeviceMessage status : onlineStatusList) {
+                        if ("1".equals(onlineStatus)) {
+                            status.setValue("1");
+                        } else {
+                            status.setValue("0");
+                        }
+                        sendMessage(status);
+                        log.info("停车采集发送在在离线状态数据：{}", JSON.toJSONString(status));
+                    }
+                }
+            });
         } catch (Exception e) {
             log.error("车位状态采集失败, " + e.getMessage(), e);
         }
@@ -114,6 +140,45 @@ public class ParkDevice extends BaseDevice {
         params.put("sign", sign);
         JSONObject jsonObject = OkHttpClientUtil.httpPost(params, url + getSpaceStatus);
         return jsonObject.getJSONArray("content");
+    }
+
+
+    /**
+     * 探测器在离线查询
+     *
+     * @return
+     */
+    private JSONArray getOnlineStatus() throws Exception {
+        JSONObject params = new JSONObject();
+        JSONObject data = new JSONObject();
+        long timeMillis = System.currentTimeMillis();
+        String cmd = "getDeviceInfoPageStatus";
+        data.put("pageNumber", 1);
+        data.put("pageSize", 100);
+        params.put("data", data);
+        params.put("cmd", cmd);
+        params.put("ts", timeMillis);
+        params.put("appCode", appCode);
+        String sign = DigestUtils.md5DigestAsHex((cmd + timeMillis + appCode + secret).getBytes(StandardCharsets.UTF_8));
+        params.put("sign", sign);
+        //先查询总共页数
+        JSONObject jsonObject = OkHttpClientUtil.httpPost(params, url + getDeviceInfoPageStatus);
+        int totalPage = jsonObject.getJSONObject("content").getInteger("totalPage");
+
+        JSONArray allData = new JSONArray();
+        //查询所有数据
+        for (int i = 1; i <= totalPage; i++) {
+            data.put("pageNumber", i);
+            params.put("data", data);
+            timeMillis = System.currentTimeMillis();
+            params.put("ts", timeMillis);
+            sign = DigestUtils.md5DigestAsHex((cmd + timeMillis + appCode + secret).getBytes(StandardCharsets.UTF_8));
+            params.put("sign", sign);
+            jsonObject = OkHttpClientUtil.httpPost(params, url + getDeviceInfoPageStatus);
+            JSONArray jsonArray = jsonObject.getJSONObject("content").getJSONArray("records");
+            allData.addAll(jsonArray);
+        }
+        return allData;
     }
 
 
