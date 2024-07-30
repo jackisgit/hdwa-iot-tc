@@ -32,6 +32,7 @@ public class CommonTask {
     @Autowired
     private ApplicationContext applicationContext;
 
+
     @PostConstruct
     public void init() {
         Map<String, BaseDevice> beansOfType = applicationContext.getBeansOfType(BaseDevice.class);
