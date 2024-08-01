@@ -20,7 +20,7 @@ spring:
     password:
   datasource:
     driver-class-name: com.mysql.jdbc.Driver
-    url: jdbc:mysql://127.0.0.1:3308/${mysql.port}}?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&useSSL=false&rewriteBatchedStatements=true&autoReconnect=true
+    url: jdbc:mysql://127.0.0.1:${mysql.port}/mpgs?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&useSSL=false&rewriteBatchedStatements=true&autoReconnect=true
     username: mpgs
     password: Mpgs@_123
 
@@ -30,12 +30,13 @@ epc:
 
 beanName: akeParkDevice
 
-#服务器登陆信息
+#服务器信息
 ssh:
   host: 172.16.8.200
   port: 22
   user: root
   password: ake@centos73
+  mysqlServerPort: 3306
 
 #本机映射数据库信息
 mysql:

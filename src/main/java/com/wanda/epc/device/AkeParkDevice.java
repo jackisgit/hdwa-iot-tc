@@ -1,6 +1,5 @@
 package com.wanda.epc.device;
 
-import cn.hutool.json.JSONUtil;
 import com.wanda.epc.dto.AkeParkDeviceDto;
 import com.wanda.epc.mapper.AkeParkDeviceMapper;
 import com.wanda.epc.param.DeviceMessage;
@@ -36,19 +35,18 @@ public class AkeParkDevice extends BaseDevice {
 
     @Override
     public boolean processData() {
-        //在离线状态
-        List<AkeParkDeviceDto> akeParkDeviceDtoList = akeParkDeviceMapper.queryAkeParkDevice();
-        log.info("=============探测器在离线数据: {}=============", akeParkDeviceDtoList.size());
-        for (AkeParkDeviceDto akeParkDevice : akeParkDeviceDtoList) {
+        //在离线状态/故障状态
+        List<AkeParkDeviceDto> onlineStatus = akeParkDeviceMapper.queryOnlineStatus();
+        log.info("=============探测器在离线数据: {}=============", onlineStatus.size());
+        for (AkeParkDeviceDto akeParkDevice : onlineStatus) {
             String parkingSpaceId = akeParkDevice.getDetectorId();
+            String value = akeParkDevice.getDeviceStatus();
             List<DeviceMessage> deviceMessageOnline = deviceParamListMap.get(parkingSpaceId + "_onlineStatus");
             if (!CollectionUtils.isEmpty(deviceMessageOnline)) {
                 deviceMessageOnline.forEach(device -> {
-                    //1在线，其它离线
-                    if (!"1".equals(akeParkDevice.getDeviceStatus())) {
-                        device.setValue("0");
-                    } else {
-                        device.setValue(akeParkDevice.getDeviceStatus());
+                    //1在线，0离线，其它值不管
+                    if ("0".equals(value) || "1".equals(value)) {
+                        device.setValue(value);
                     }
                     log.info("采集到{}号车位的在离线状态：{}", parkingSpaceId, device.getValue());
                     sendMessage(device);
@@ -56,14 +54,21 @@ public class AkeParkDevice extends BaseDevice {
             }
         }
 
-        //List<DeviceMessage> deviceMessageIsOccupy = deviceParamListMap.get(parkingSpaceId + "_isOccupy");
-        //if (!CollectionUtils.isEmpty(deviceMessageIsOccupy)) {
-        //    deviceMessageIsOccupy.forEach(device -> {
-        //        device.setValue(akeParkDevice.getParkingSpaceStatus());
-        //        log.info("采集到{}号车位的占用状态：{}", parkingSpaceId, akeParkDevice.getParkingSpaceStatus());
-        //        sendMessage(device);
-        //    });
-        //}
+        //占用状态
+        List<AkeParkDeviceDto> isOccupied = akeParkDeviceMapper.queryIsOccupied();
+        log.info("=============车位占用数据: {}=============", isOccupied.size());
+        for (AkeParkDeviceDto akeParkDevice : isOccupied) {
+            String parkingSpaceId = akeParkDevice.getDetectorId();
+            List<DeviceMessage> deviceMessageIsOccupy = deviceParamListMap.get(parkingSpaceId + "_isOccupy");
+            if (!CollectionUtils.isEmpty(deviceMessageIsOccupy)) {
+                deviceMessageIsOccupy.forEach(device -> {
+                    //1占用，0空闲
+                    device.setValue(akeParkDevice.getParkingSpaceStatus());
+                    log.info("采集到{}号车位的占用状态：{}", parkingSpaceId, device.getValue());
+                    sendMessage(device);
+                });
+            }
+        }
         return true;
     }
 
