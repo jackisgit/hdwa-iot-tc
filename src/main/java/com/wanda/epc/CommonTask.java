@@ -44,7 +44,7 @@ public class CommonTask {
     }
 
     @Scheduled(cron = "${epc.cron}")
-    public boolean processData() throws Exception {
+    public boolean processData() throws Exception { 
         return baseDevice.processData();
     }
 

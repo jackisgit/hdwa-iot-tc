@@ -2,8 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="com.wanda.epc.mapper.AkeParkDeviceMapper">
 
-    <select id="queryAkeParkDevice" resultType="com.wanda.epc.dto.AkeParkDeviceDto">
+    <select id="queryOnlineStatus" resultType="com.wanda.epc.dto.AkeParkDeviceDto">
         SELECT detector_id as detectorId,device_status as deviceStatus FROM detector_device
   	</select>
+
+
+    <select id="queryIsOccupied" resultType="com.wanda.epc.dto.AkeParkDeviceDto">
+        SELECT detector_id as detectorId,parking_space_status as parkingSpaceStatus FROM parking_space
+    </select>
 
 </mapper>

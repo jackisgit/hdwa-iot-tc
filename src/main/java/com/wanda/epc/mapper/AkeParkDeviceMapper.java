@@ -14,6 +14,18 @@ import java.util.List;
 @Repository
 public interface AkeParkDeviceMapper {
 
-    List<AkeParkDeviceDto> queryAkeParkDevice();
+    /**
+     * 查询在离线状态
+     *
+     * @return
+     */
+    List<AkeParkDeviceDto> queryOnlineStatus();
+
+    /**
+     * 查询占用状态
+     *
+     * @return
+     */
+    List<AkeParkDeviceDto> queryIsOccupied();
 
 }
