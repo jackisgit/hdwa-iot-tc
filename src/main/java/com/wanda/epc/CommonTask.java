@@ -14,10 +14,9 @@ import javax.annotation.PostConstruct;
 import java.util.Map;
 
 /**
+ * @author abao
  * @program: iot_epc
  * @description: 停车采集
- * @author: liuruishuo
- * @create: 2022-11-08 17:07
  **/
 @Slf4j
 @Configuration

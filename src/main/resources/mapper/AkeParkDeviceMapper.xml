@@ -3,7 +3,7 @@
 <mapper namespace="com.wanda.epc.mapper.AkeParkDeviceMapper">
 
     <select id="queryAkeParkDevice" resultType="com.wanda.epc.dto.AkeParkDeviceDto">
-        SELECT id,detectorId,enable,inuse FROM p_parkingspace
+        SELECT parkingSpaceId,parkingSpacecode,detectorAddr,guideRegionCode,parkingSpaceInuse,detectorStatus  FROM detailparkingspacemess
   	</select>
 
 </mapper>

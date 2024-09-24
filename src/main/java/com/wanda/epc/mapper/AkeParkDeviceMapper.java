@@ -7,13 +7,16 @@ import java.util.List;
 
 
 /**
+ * @author abao
  * @description: 艾科停车mapper
- * @author: liurs
- * @create: 2022-11-08 15:36
  **/
 @Repository
 public interface AkeParkDeviceMapper {
 
+    /**
+     * 查询艾科停车设备
+     * @return
+     */
     List<AkeParkDeviceDto> queryAkeParkDevice();
 
 }

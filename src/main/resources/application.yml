@@ -1,7 +1,7 @@
 # 环境配置
 spring:
   profiles:
-    active: maanshan_taibailu
+    active: mudanjiang
 
 # web访问端口号
 server:
@@ -11,5 +11,5 @@ server:
 epc:
   gatewayId: TC
   subsystem: tcgl/
-  threadNum: 30
-  cron: 0 0/1 * * * ?
+  threadNum: 1
+  cron: 0/15 * * * * ?

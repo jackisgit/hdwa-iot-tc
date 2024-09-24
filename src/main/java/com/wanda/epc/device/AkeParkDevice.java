@@ -11,11 +11,10 @@ import org.springframework.util.CollectionUtils;
 import java.util.List;
 
 /**
- * @author Liuruishuo
+ * @author abao
  * @version 1.0
  * @project iot_epc
  * @description 艾科停车探测器采集(mysql版)
- * @date 2023/4/20 14:26:36
  */
 @Slf4j
 @Service
@@ -38,22 +37,26 @@ public class AkeParkDevice extends BaseDevice {
     @Override
     public boolean processData() {
         List<AkeParkDeviceDto> akeParkDeviceDtoList = akeParkDeviceMapper.queryAkeParkDevice();
-//        log.info("=============akeParkDeviceDtoList: {}=============", JSONUtil.toJsonStr(akeParkDeviceDtoList));
         for (AkeParkDeviceDto akeParkDevice : akeParkDeviceDtoList) {
-            String parkingSpaceId = akeParkDevice.getId();
+            String parkingSpaceId = akeParkDevice.getParkingSpaceId();
             List<DeviceMessage> deviceMessageOnline = deviceParamListMap.get(parkingSpaceId + "_onlineStatus");
             if (!CollectionUtils.isEmpty(deviceMessageOnline)) {
                 deviceMessageOnline.forEach(device -> {
-                    device.setValue(akeParkDevice.getEnable());
-                    log.info("采集到{}号车位的在离线状态：{}", parkingSpaceId, akeParkDevice.getEnable());
+                    log.info("采集到{}号车位的在离线状态（0:在线｜1:离线）：{}", parkingSpaceId, akeParkDevice.getDetectorStatus());
+                    //0在线
+                    if ("0".equals(akeParkDevice.getDetectorStatus())) {
+                        device.setValue("1");
+                    } else {
+                        device.setValue("0");
+                    }
                     sendMessage(device);
                 });
             }
             List<DeviceMessage> deviceMessageIsOccupy = deviceParamListMap.get(parkingSpaceId + "_isOccupy");
             if (!CollectionUtils.isEmpty(deviceMessageIsOccupy)) {
                 deviceMessageIsOccupy.forEach(device -> {
-                    device.setValue(akeParkDevice.getInuse());
-                    log.info("采集到{}号车位的占用状态：{}", parkingSpaceId, akeParkDevice.getInuse());
+                    log.info("采集到{}号车位的占用状态：{}", parkingSpaceId, akeParkDevice.getParkingSpaceInuse());
+                    device.setValue(akeParkDevice.getParkingSpaceInuse());
                     sendMessage(device);
                 });
             }

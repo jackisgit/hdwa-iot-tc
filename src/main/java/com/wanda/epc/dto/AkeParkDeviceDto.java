@@ -5,22 +5,25 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * @author Liurs
+ * @author abao
  * @version 1.0
  * @project iot-epc-module
  * @description 艾科停车
- * @date 2023/4/23 14:19:15
  */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class AkeParkDeviceDto {
 
-    private String detectorId;
+    private String parkingSpaceId;
 
-    private String id;
+    private String parkingSpacecode;
 
-    private String enable;
+    private String detectorAddr;
 
-    private String inuse;
+    private String guideRegionCode;
+
+    private String parkingSpaceInuse;
+
+    private String detectorStatus;
 }
