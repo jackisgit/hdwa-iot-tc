@@ -7,7 +7,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 
 /**
  * @program: iot_epc
- * @description: 科拓停车采集
+ * @description: 停车采集
  * @author: liurs
  * @create: 2024-01-24 08:59
  **/

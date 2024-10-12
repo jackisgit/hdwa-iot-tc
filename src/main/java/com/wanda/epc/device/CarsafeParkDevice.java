@@ -50,7 +50,7 @@ public class CarsafeParkDevice extends BaseDevice {
                 List<DeviceMessage> failStatusList = deviceParamListMap.get(no+"_failurestatus");
                 if (!CollectionUtils.isEmpty(failStatusList)) {
                     for (DeviceMessage failStatus : failStatusList) {
-                        if (status.equals("2")) {
+                        if ("2".equals(status)) {
                             failStatus.setValue("1");
                         } else {
                             failStatus.setValue("0");
@@ -62,7 +62,7 @@ public class CarsafeParkDevice extends BaseDevice {
                 List<DeviceMessage> onlineStatusList = deviceParamListMap.get(no+"_onlinestatus");
                 if (!CollectionUtils.isEmpty(onlineStatusList)) {
                     for (DeviceMessage onlineStatus : onlineStatusList) {
-                        if (status.equals("2")) {
+                        if ("2".equals(status)) {
                             onlineStatus.setValue("0");
                         } else {
                             onlineStatus.setValue("1");
@@ -74,7 +74,7 @@ public class CarsafeParkDevice extends BaseDevice {
                 List<DeviceMessage> occupyStatusList = deviceParamListMap.get(no+"_occupystatus");
                 if (!CollectionUtils.isEmpty(occupyStatusList)) {
                     for (DeviceMessage occupyStatus : occupyStatusList) {
-                        if (status.equals("1")) {
+                        if ("1".equals(status)) {
                             occupyStatus.setValue("1");
                         } else {
                             occupyStatus.setValue("0");
