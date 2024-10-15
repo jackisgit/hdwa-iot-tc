@@ -100,7 +100,7 @@ public class CarsafeParkDevice extends BaseDevice {
     }
 
     /**
-     * @description 门禁列表
+     * @description 车位列表
      * @author LianYanFei
      * @date 2023/7/28
      */
@@ -130,7 +130,7 @@ public class CarsafeParkDevice extends BaseDevice {
                 return deviceStateList;
             }
         } catch (Exception e) {
-            log.error("门禁门状态列表结果集异常", e);
+            log.error("车位列表结果集异常", e);
         }
         return null;
     }
@@ -139,10 +139,7 @@ public class CarsafeParkDevice extends BaseDevice {
     public int randomMath() {
         // 创建一个Random对象
         Random random = new Random();
-
         // 生成0到99之间的随机数
-        int randomNumber = random.nextInt(100); // 0到99的范围，不包括100
-
-        return randomNumber;
+        return random.nextInt(100);
     }
 }
