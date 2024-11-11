@@ -6,7 +6,7 @@ epc:
   threadNum: 5
 park:
   #车位状态
-  queryStatusUrl: http://172.16.10.50:9022/api.aspx/pls.parkLots.get
+  queryStatusUrl: http://192.168.15.187:9022/api.aspx/pls.parkLots.get
   #签名密钥
-  secret: 123456
+  secret: 71cfa1c59773ddfa289994e6d505bba3
 

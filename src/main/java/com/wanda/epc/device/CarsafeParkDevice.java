@@ -47,7 +47,7 @@ public class CarsafeParkDevice extends BaseDevice {
                 String no = parkState.getString("no");
                 //-1:未知，0:空位，1:占位，2:异常
                 String status = parkState.getString("status");
-                List<DeviceMessage> failStatusList = deviceParamListMap.get(no+"_failurestatus");
+                List<DeviceMessage> failStatusList = deviceParamListMap.get(no+"_faultStatus");
                 if (!CollectionUtils.isEmpty(failStatusList)) {
                     for (DeviceMessage failStatus : failStatusList) {
                         if ("2".equals(status)) {
@@ -59,7 +59,7 @@ public class CarsafeParkDevice extends BaseDevice {
                         log.info("停车采集发送在故障状态数据：{}", JSON.toJSONString(failStatus));
                     }
                 }
-                List<DeviceMessage> onlineStatusList = deviceParamListMap.get(no+"_onlinestatus");
+                List<DeviceMessage> onlineStatusList = deviceParamListMap.get(no+"_onlineStatus");
                 if (!CollectionUtils.isEmpty(onlineStatusList)) {
                     for (DeviceMessage onlineStatus : onlineStatusList) {
                         if ("2".equals(status)) {
@@ -71,7 +71,7 @@ public class CarsafeParkDevice extends BaseDevice {
                         log.info("停车采集发送在线状态数据：{}", JSON.toJSONString(onlineStatus));
                     }
                 }
-                List<DeviceMessage> occupyStatusList = deviceParamListMap.get(no+"_occupystatus");
+                List<DeviceMessage> occupyStatusList = deviceParamListMap.get(no+"_isOccupy");
                 if (!CollectionUtils.isEmpty(occupyStatusList)) {
                     for (DeviceMessage occupyStatus : occupyStatusList) {
                         if ("1".equals(status)) {
