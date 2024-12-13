@@ -1,12 +1,13 @@
 package com.wanda.epc.device;
 
-import cn.hutool.core.exceptions.ExceptionUtil;
-import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * @author abao
@@ -19,13 +20,13 @@ public class AcceptControl {
     private Device device;
 
 
-    @PostMapping("/onlineData")
-    public Object onlineData(@RequestBody JSONArray jsonArray) {
-        if (jsonArray==null || jsonArray.size() == 0) {
-            return "";
+    @PostMapping("/parkingData")
+    public Object parkingData(@RequestBody List<JSONObject> list) {
+        if (list == null || list.size() == 0) {
+            return "数据为空";
         }
-        device.online(jsonArray);
-        return null;
+        device.parkingData(list);
+        return "success";
     }
 
 

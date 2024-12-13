@@ -1,14 +1,12 @@
 package com.wanda.epc.device;
 
 import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.wanda.epc.param.DeviceMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
@@ -21,7 +19,6 @@ import java.util.Random;
 @Service
 public class Device extends BaseDevice {
 
-
     @Override
     public void sendMessage(DeviceMessage dm) {
         if (dm != null) {
@@ -29,57 +26,55 @@ public class Device extends BaseDevice {
         }
     }
 
-    public void online(JSONArray jsonArray){
-
+    public void parkingData(List<JSONObject> list) {
+        log.info("接收到车位状态数据：{}", JSON.toJSONString(list));
+        list.forEach(parkState -> {
+            String no = parkState.getString("CAM_LOCATION");
+            String status = parkState.getString("PlaceStatus");
+            //是否占用
+            List<DeviceMessage> isOccupyStatusList = deviceParamListMap.get(no + "_isOccupy");
+            if (!CollectionUtils.isEmpty(isOccupyStatusList)) {
+                for (DeviceMessage data : isOccupyStatusList) {
+                    if ("1".equals(status)) {
+                        data.setValue("1");
+                    } else {
+                        data.setValue("0");
+                    }
+                    sendMessage(data);
+                    log.info("发送状态数据：{}", JSON.toJSONString(data));
+                }
+            }
+            //在离线
+            List<DeviceMessage> onlineStatusList = deviceParamListMap.get(no + "_onlineStatus");
+            if (!CollectionUtils.isEmpty(onlineStatusList)) {
+                for (DeviceMessage onlineStatus : onlineStatusList) {
+                    if (status == null) {
+                        onlineStatus.setValue("0");
+                    } else {
+                        onlineStatus.setValue("1");
+                    }
+                    sendMessage(onlineStatus);
+                    log.info("发送在离线数据：{}", JSON.toJSONString(onlineStatus));
+                }
+            }
+            //故障
+            List<DeviceMessage> failStatusList = deviceParamListMap.get(no + "_faultStatus");
+            if (!CollectionUtils.isEmpty(failStatusList)) {
+                for (DeviceMessage failStatus : failStatusList) {
+                    if (status == null) {
+                        failStatus.setValue("1");
+                    } else {
+                        failStatus.setValue("0");
+                    }
+                    sendMessage(failStatus);
+                    log.info("发送故障状态数据：{}", JSON.toJSONString(failStatus));
+                }
+            }
+        });
     }
 
     @Override
     public boolean processData() {
-        List<JSONObject> parkStateList = new ArrayList<>();
-        if (!CollectionUtils.isEmpty(parkStateList)) {
-            parkStateList.forEach(parkState -> {
-                String no = parkState.getString("no");
-                //-1:未知，0:空位，1:占位，2:异常
-                String status = parkState.getString("status");
-                List<DeviceMessage> failStatusList = deviceParamListMap.get(no + "_failurestatus");
-                if (!CollectionUtils.isEmpty(failStatusList)) {
-                    for (DeviceMessage failStatus : failStatusList) {
-                        if ("2".equals(status)) {
-                            failStatus.setValue("1");
-                        } else {
-                            failStatus.setValue("0");
-                        }
-                        sendMessage(failStatus);
-                        log.info("停车采集发送在故障状态数据：{}", JSON.toJSONString(failStatus));
-                    }
-                }
-                List<DeviceMessage> onlineStatusList = deviceParamListMap.get(no + "_onlinestatus");
-                if (!CollectionUtils.isEmpty(onlineStatusList)) {
-                    for (DeviceMessage onlineStatus : onlineStatusList) {
-                        if ("2".equals(status)) {
-                            onlineStatus.setValue("0");
-                        } else {
-                            onlineStatus.setValue("1");
-                        }
-                        sendMessage(onlineStatus);
-                        log.info("停车采集发送在线状态数据：{}", JSON.toJSONString(onlineStatus));
-                    }
-                }
-                List<DeviceMessage> occupyStatusList = deviceParamListMap.get(no + "_occupystatus");
-                if (!CollectionUtils.isEmpty(occupyStatusList)) {
-                    for (DeviceMessage occupyStatus : occupyStatusList) {
-                        if ("1".equals(status)) {
-                            occupyStatus.setValue("1");
-                        } else {
-                            occupyStatus.setValue("0");
-                        }
-                        sendMessage(occupyStatus);
-                        log.info("停车采集发送占用状态数据：{}", JSON.toJSONString(occupyStatus));
-                    }
-                }
-
-            });
-        }
         return true;
     }
 

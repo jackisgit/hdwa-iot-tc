@@ -8,7 +8,7 @@
         <version>1.0.0</version>
     </parent>
 
-    <artifactId>iot_epc_tc_api_chean</artifactId>
+    <artifactId>iot_epc_tc</artifactId>
     <version>1.0.0-R20241012</version>
 
     <dependencies>
@@ -23,9 +23,6 @@
                 </exclusion>
             </exclusions>
         </dependency>
-
-
-
     </dependencies>
 
 </project>
