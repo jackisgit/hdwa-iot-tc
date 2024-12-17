@@ -4,6 +4,7 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.wanda.epc.param.DeviceMessage;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
@@ -18,6 +19,12 @@ import java.util.Random;
 @Slf4j
 @Service
 public class Device extends BaseDevice {
+
+    @Value("${epc.gcId}")
+    private String gcId;
+
+    @Value("${epc.gatewayId}")
+    private String gatewayId;
 
     @Override
     public void sendMessage(DeviceMessage dm) {
@@ -71,6 +78,21 @@ public class Device extends BaseDevice {
                 }
             }
         });
+
+        //查询redis，缺少的数据，默认为故障，因为返回的数据不全
+        deviceParamListMap.forEach((key, value) -> {
+            if (key.contains("faultStatus")) {
+                value.forEach(data -> {
+                    String redisKey = "data." + "Pj" + gcId + "." + gatewayId + "." + data.getEqId() + "-" + data.getParamId();
+                    if (!redisUtil.exists(redisKey)) {
+                        log.error("缺少数据：{}--redisKey：{}", key, redisKey);
+                        data.setValue("1");
+                        sendMessage(data);
+                    }
+                });
+            }
+        });
+
     }
 
     @Override

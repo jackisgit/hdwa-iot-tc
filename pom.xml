@@ -9,7 +9,7 @@
     </parent>
 
     <artifactId>iot_epc_tc</artifactId>
-    <version>1.0.0-R20241012</version>
+    <version>1.0.0-R20241216</version>
 
     <dependencies>
         <dependency>
