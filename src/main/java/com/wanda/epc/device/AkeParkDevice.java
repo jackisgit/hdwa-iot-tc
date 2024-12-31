@@ -37,6 +37,7 @@ public class AkeParkDevice extends BaseDevice {
     @Override
     public boolean processData() {
         List<AkeParkDeviceDto> akeParkDeviceDtoList = akeParkDeviceMapper.queryAkeParkDevice();
+        log.info("采集到艾科停车探测器数据条数：{}", akeParkDeviceDtoList.size());
         for (AkeParkDeviceDto akeParkDevice : akeParkDeviceDtoList) {
             String parkingSpaceId = akeParkDevice.getParkingSpaceId();
             List<DeviceMessage> deviceMessageOnline = deviceParamListMap.get(parkingSpaceId + "_onlineStatus");
