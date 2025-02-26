@@ -16,11 +16,17 @@ import org.springframework.scheduling.annotation.Scheduled;
 public class CommonTask {
 
     @Autowired
-    private CarsafeParkDevice carsafeParkDevice;
+    private DeviceHandler deviceHandler;
 
     @Scheduled(cron = "0/60 * * * * ?")
     public boolean processData() {
-        return carsafeParkDevice.processData();
+        return deviceHandler.processData();
+    }
+
+
+    @Scheduled(cron = "40 10 * * * ?")
+    public void getToken() throws Exception {
+        deviceHandler.init();
     }
 
 }

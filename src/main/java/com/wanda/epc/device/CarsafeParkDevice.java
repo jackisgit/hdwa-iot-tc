@@ -23,7 +23,7 @@ import java.util.Random;
  * @date 2024/01/24
  */
 @Slf4j
-@Service
+//@Service
 public class CarsafeParkDevice extends BaseDevice {
 
     @Value("${park.secret}")

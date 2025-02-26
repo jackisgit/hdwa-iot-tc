@@ -1,0 +1,36 @@
+﻿server:
+  port: 18200
+mqtt:
+  hostUrl: tcp://127.0.0.1:1883
+  username: admin
+  password: wanda@1234
+  client-id: IOT-EPC-Pj${epc.gcId}-tc
+  cleanSession: true
+  reconnect: true
+  keepAlive: 100
+  isOpen: true
+  qos: 1
+
+spring:
+  #redis配置
+  redis:
+    host: 127.0.0.1
+    port: 16379
+    password:
+
+beanName: deviceHandler
+
+epc:
+  gatewayId: TC
+  gcId: 2024000488
+  subsystem: tcgl/
+  threadNum: 5
+  cron: 0/60 * * * * ?
+
+park:
+  host: http://172.16.101.1
+  username: system
+  password: Wdgc@123!
+  version: 1.0.0
+  client_id: Wdgc
+  client_secret: 2257bc24-57b2-4d32-8df7-aa64c3b460dd
