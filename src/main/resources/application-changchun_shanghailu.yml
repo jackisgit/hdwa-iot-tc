@@ -28,7 +28,7 @@ epc:
   cron: 0/60 * * * * ?
 
 park:
-  host: http://172.16.101.1
+  host: https://172.16.101.1
   username: system
   password: Wdgc@123!
   version: 1.0.0

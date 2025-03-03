@@ -11,6 +11,7 @@ import com.wanda.epc.param.DeviceMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
@@ -31,9 +32,8 @@ import java.util.stream.Collectors;
 public class DeviceHandler extends BaseDevice {
 
     public static final String ALARM_STATUS = "_alarmStatus";
-    public static final String DEPLOY_WITHDRAW_ALARM_SET = "_deployWithdrawAlarmSet";
     public static final String ONLINE_STATUS = "_onlineStatus";
-    public static final String DEPLOY_WITHDRAW_ALARM_STATUS = "_deployWithdrawAlarmStatus";
+    public static final String ISOCCUPY_STATUS = "_isOccupy";
     /**
      * 获取公钥URI
      */
@@ -75,6 +75,11 @@ public class DeviceHandler extends BaseDevice {
      * 获取在线状态
      */
     private final String getOnlineStatusUrl = "/evo-apigw/evo-brm/{0}/device/subsystem/page";
+
+    /**
+     * 获取车位是否占用
+     */
+    private final String getIsOccupyStatusUrl = "/evo-apigw/ipms/carport/list";
 
     /**
      * 初始化获取公钥、token、注册回调地址
@@ -120,57 +125,83 @@ public class DeviceHandler extends BaseDevice {
     @Override
     public boolean processData() {
         parkStateList();
+        parkIsOccupyStatus();
         return true;
     }
 
     /**
      * 查询设备在离线状态
      */
-    public List<JSONObject> parkStateList() {
-        List<JSONObject> list = new ArrayList<>();
-
+    public void parkStateList() {
         Map<String, List<DeviceMessage>> onlineStatusList = filterMapByKey(deviceParamListMap, ONLINE_STATUS);
         List<String> deviceIdList = new ArrayList<>();
         onlineStatusList.forEach((s, deviceMessages) -> deviceIdList.add(s.split("_")[0]));
 
         int pageSize = 500;
+        String url = host + MessageFormat.format(getOnlineStatusUrl, version);
+
         for (int i = 0; i < deviceIdList.size(); i += pageSize) {
             int end = Math.min(i + pageSize, deviceIdList.size());
             List<String> subIpList = deviceIdList.subList(i, end);
-
-            String url = host + MessageFormat.format(getOnlineStatusUrl, version);
             JSONObject param = new JSONObject();
-            param.put("page", 1);
-            param.put("size", 500);
+            param.put("pageNum", 1);
+            param.put("pageSize", 500);
             param.put("categorys", new int[]{35});
             param.put("types", new String[]{"35_7"});
             param.put("deviceIps", subIpList);
             log.info("接口:{},请求参数:{}", url, param);
-            String result = HttpRequest.get(url).addHeaders(header).body(param.toJSONString(), "application/json").timeout(2000).execute().body();
+            String result = HttpRequest.get(url).addHeaders(header).body(param.toJSONString(), "application/json").timeout(5000).execute().body();
             log.info("接口:{},返回值:{}", url, result);
             JSONArray jsonArray = JSONObject.parseObject(result).getJSONObject("data").getJSONArray("pageData");
             for (int j = 0; j < jsonArray.size(); j++) {
-                list.add(jsonArray.getJSONObject(j));
+                int onlineStatus = jsonArray.getJSONObject(j).getInteger("isOnline");
+                String deviceIp = jsonArray.getJSONObject(j).getString("deviceIp");
+
+                List<DeviceMessage> list1 = onlineStatusList.get(deviceIp + ONLINE_STATUS);
+                if (!CollectionUtils.isEmpty(list1)) {
+                    for (DeviceMessage status : list1) {
+                        status.setValue(onlineStatus + "");
+                        sendMessage(status);
+                        log.info("停车采集发送在线状态数据：{}", JSON.toJSONString(status));
+                    }
+                }
             }
         }
+    }
 
-        log.info("查询设备在线状态返回值:{}", JSON.toJSONString(list));
-
-
-       /* String url = host + MessageFormat.format(getOnlineStatusUrl, version);
-        JSONObject param = new JSONObject();
-        param.put("page", 1);
-        param.put("size", 500);
-        param.put("categorys", new int[]{35});
-        param.put("types", new String[]{"35_7"});
-        param.put("deviceCodes", deviceIdList);
-        log.info("接口:{},请求参数:{}",url, param);
-        String result = HttpRequest.get(url).addHeaders(header).body(param.toJSONString(), "application/json").timeout(2000).execute().body();
-
-        log.info("接口:{},返回值:{}", url, result);
-        JSONArray jsonArray = JSONObject.parseObject(result).getJSONObject("data").getJSONArray("pageData");*/
-
-        return null;
+    public void parkIsOccupyStatus() {
+        JSONArray jsonArray = new JSONArray();
+        int page = 0;
+        int totalPage;
+        do {
+            page++;
+            String url = host + getIsOccupyStatusUrl + "?pageNum=" + page + "&pageSize=500";
+            log.info("接口:{}", url);
+            String result = HttpRequest.get(url).addHeaders(header).timeout(5000).execute().body();
+            log.info("接口:{},返回值:{}", url, result);
+            JSONObject data = JSONObject.parseObject(result).getJSONObject("data");
+            totalPage = data.getInteger("totalPage");
+            jsonArray = data.getJSONArray("pageData");
+            if (jsonArray == null) {
+                return;
+            }
+            for (int j = 0; j < jsonArray.size(); j++) {
+                int carportStatus = jsonArray.getJSONObject(j).getInteger("carportStatus");
+                String deviceCode = jsonArray.getJSONObject(j).getString("carportCode");
+                List<DeviceMessage> list = deviceParamListMap.get(deviceCode + ISOCCUPY_STATUS);
+                if (!CollectionUtils.isEmpty(list)) {
+                    for (DeviceMessage status : list) {
+                        if (carportStatus == 1) {
+                            status.setValue("1");
+                        } else if (carportStatus == 2) {
+                            status.setValue("0");
+                        }
+                        sendMessage(status);
+                        log.info("停车采集发送是否占用数据：{}", JSON.toJSONString(status));
+                    }
+                }
+            }
+        } while (totalPage > page);
     }
 
     public static Map<String, List<DeviceMessage>> filterMapByKey(Map<String, List<DeviceMessage>> map, String keySubstring) {

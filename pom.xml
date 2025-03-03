@@ -9,7 +9,7 @@
     </parent>
 
     <artifactId>iot_epc_tc_dahua_api</artifactId>
-    <version>1.0.0-R20250226</version>
+    <version>1.0.0-R20250228</version>
 
     <dependencies>
         <dependency>
