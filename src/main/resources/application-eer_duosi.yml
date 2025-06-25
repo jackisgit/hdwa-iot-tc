@@ -1,6 +1,6 @@
 # mqtt配置
 mqtt:
-  hostUrl: tcp://10.21.80.128:1883
+  hostUrl: tcp://127.0.0.1:1883
   username: admin
   password: wanda@1234
   client-id: IOT-EPC-Pj${epc.gcId}-tc
@@ -15,23 +15,23 @@ mqtt:
 # spring配置
 spring:
   redis:
-    host: 10.21.80.128
+    host: 127.0.0.1
     port: 16379
     password:
 
 epc:
   # 广场id
-  gcId: 6401040090
+  gcId: 2023000891
 
 beanName: parkDevice
 
 park:
-  url: http://172.16.30.253:8083
+  url: http://172.16.1.1:8180
 #  接入编码
-  appCode: 951002621
+  appCode: A10001
   #  验证
-  secret: b3f7bda00d55b5efe5af81c45bf36176
-#  楼层车位状态查询
-  getSpaceStatus: /v1/open/getSpaceStatus
+  secret: uqvmk807oehIZ7wS
+#  获取sign
+  getSign: /mpgs/rest/swagger/getSign
 #  设备实时状态
-  getDeviceInfoPageStatus: /v1/open/getDeviceInfoPageStatus
+  getDeviceInfoPageStatus: /mpgs/api/parkingSpace/getParkingSpaceInfo

@@ -6,13 +6,16 @@ import com.alibaba.fastjson.JSONObject;
 import com.wanda.epc.param.DeviceMessage;
 import com.wanda.epc.util.OkHttpClientUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
-import org.springframework.util.DigestUtils;
 
-import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
@@ -38,8 +41,8 @@ public class ParkDevice extends BaseDevice {
     @Value("${park.secret}")
     private String secret;
 
-    @Value("${park.getSpaceStatus}")
-    private String getSpaceStatus;
+    @Value("${park.getSign}")
+    private String getSign;
 
     @Value("${park.getDeviceInfoPageStatus}")
     private String getDeviceInfoPageStatus;
@@ -52,6 +55,34 @@ public class ParkDevice extends BaseDevice {
         }
     }
 
+
+    public void getOnlineStatus(JSONObject jsonObject) {
+        log.warn("停车采集数据-在线状态：{}", jsonObject);
+        String deviceType = jsonObject.getString("type");
+        if (!deviceType.equals("detector")) {
+            return;
+        }
+        JSONArray list = jsonObject.getJSONArray("data");
+        list.forEach(object -> {
+            LinkedHashMap<String, Object> data = (LinkedHashMap<String, Object>) object;
+            String status = data.get("deviceStatus").toString();
+            List<LinkedHashMap<String, String>> idParkingNumbers = (List<LinkedHashMap<String, String>>) data.get("idParkingNumbers");
+
+            idParkingNumbers.forEach(parkNumber -> {
+                String spaceNo = parkNumber.get("parkingSpaceNumber");
+                //在线状态 0离线 1在线
+                List<DeviceMessage> occupyStatusList = deviceParamListMap.get(spaceNo + "_onlineStatus");
+                if (!CollectionUtils.isEmpty(occupyStatusList)) {
+                    for (DeviceMessage occupyStatus : occupyStatusList) {
+                        occupyStatus.setValue(status);
+                        sendMessage(occupyStatus);
+                        log.info("停车采集发送在离线状态数据：{}", JSON.toJSONString(occupyStatus));
+                    }
+                }
+            });
+        });
+    }
+
     @Override
     public boolean processData() {
         log.info("=====================开始进行停车采集=====================");
@@ -61,14 +92,13 @@ public class ParkDevice extends BaseDevice {
                 JSONObject data = (JSONObject) object;
                 log.debug("停车采集数据-占用和故障：{}", data);
 
-                //故障点位 2故障
-                String spaceNo = data.getString("spaceNo");
-                String status = data.getString("status");
+                String spaceNo = data.getString("parkingSpaceNumber2");
+                String status = data.getString("parkingSpaceStatus");
 
                 List<DeviceMessage> failStatusList = deviceParamListMap.get(spaceNo + "_faultStatus");
                 if (!CollectionUtils.isEmpty(failStatusList)) {
                     for (DeviceMessage failStatus : failStatusList) {
-                        if ("2".equals(status)) {
+                        if (StringUtils.isEmpty(status)) {
                             failStatus.setValue("1");
                         } else {
                             failStatus.setValue("0");
@@ -81,35 +111,9 @@ public class ParkDevice extends BaseDevice {
                 List<DeviceMessage> occupyStatusList = deviceParamListMap.get(spaceNo + "_isOccupy");
                 if (!CollectionUtils.isEmpty(occupyStatusList)) {
                     for (DeviceMessage occupyStatus : occupyStatusList) {
-                        if ("1".equals(status)) {
-                            occupyStatus.setValue("1");
-                        } else {
-                            occupyStatus.setValue("0");
-                        }
+                        occupyStatus.setValue(status);
                         sendMessage(occupyStatus);
                         log.info("停车采集发送占用状态数据：{}", JSON.toJSONString(occupyStatus));
-                    }
-                }
-            });
-            //在离线
-            getOnlineStatus().forEach(o -> {
-                JSONObject data = (JSONObject) o;
-                log.debug("停车采集数据-在离线状态：{}", data);
-                //一个ip对应多个设备
-                String ip = data.getString("deviceAddrIp");
-                //在线状态 0离线 1在线
-                String onlineStatus = data.getString("onlineStatus");
-
-                List<DeviceMessage> onlineStatusList = deviceParamListMap.get(ip + "_onlineStatus");
-                if (!CollectionUtils.isEmpty(onlineStatusList)) {
-                    for (DeviceMessage status : onlineStatusList) {
-                        if ("1".equals(onlineStatus)) {
-                            status.setValue("1");
-                        } else {
-                            status.setValue("0");
-                        }
-                        sendMessage(status);
-                        log.info("停车采集发送在在离线状态数据：{}", JSON.toJSONString(status));
                     }
                 }
             });
@@ -121,64 +125,42 @@ public class ParkDevice extends BaseDevice {
     }
 
     /**
+     * 获取sign
+     *
+     * @return
+     * @throws Exception
+     */
+    private String getSign() throws Exception {
+        LocalDateTime currentDateTime = LocalDateTime.now();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+        String time = currentDateTime.format(formatter);
+        String params = "?key=" + appCode + "&timestamp=" + time + "&version=V3.0.0&secret=" + secret;
+        String urlString = url + getSign + params;
+        log.warn("获取sign接口参数:{}", urlString);
+        JSONObject jsonObject = OkHttpClientUtil.httpGet(urlString);
+        log.warn("获取sign接口返回:{}", jsonObject);
+        return jsonObject.getString("data");
+    }
+
+    /**
      * 车位状态查询接口
      *
      * @return
      */
     private JSONArray getSpaceStatus() throws Exception {
+        String sign = getSign();
+        LocalDateTime currentDateTime = LocalDateTime.now();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+        String time = currentDateTime.format(formatter);
+        String paramsUrl = "?key=" + appCode + "&timestamp=" + time + "&version=V3.0.0&sign=" + sign;
+        String urlString = url + getDeviceInfoPageStatus + paramsUrl;
+        log.warn("车位状态查询接口参数:{}", urlString);
         JSONObject params = new JSONObject();
-        JSONObject data = new JSONObject();
-        long timeMillis = System.currentTimeMillis();
-        String cmd = "getSpaceStatus";
-        data.put("areaId", -1);
-        data.put("floorId", -1);
-        params.put("data", data);
-        params.put("cmd", cmd);
-        params.put("ts", timeMillis);
-        params.put("appCode", appCode);
-        String sign = DigestUtils.md5DigestAsHex((cmd + timeMillis + appCode + secret).getBytes(StandardCharsets.UTF_8));
-        params.put("sign", sign);
-        JSONObject jsonObject = OkHttpClientUtil.httpPost(params, url + getSpaceStatus);
-        return jsonObject.getJSONArray("content");
-    }
-
-
-    /**
-     * 探测器在离线查询
-     *
-     * @return
-     */
-    private JSONArray getOnlineStatus() throws Exception {
-        JSONObject params = new JSONObject();
-        JSONObject data = new JSONObject();
-        long timeMillis = System.currentTimeMillis();
-        String cmd = "getDeviceInfoPageStatus";
-        data.put("pageNumber", 1);
-        data.put("pageSize", 100);
-        params.put("data", data);
-        params.put("cmd", cmd);
-        params.put("ts", timeMillis);
-        params.put("appCode", appCode);
-        String sign = DigestUtils.md5DigestAsHex((cmd + timeMillis + appCode + secret).getBytes(StandardCharsets.UTF_8));
-        params.put("sign", sign);
-        //先查询总共页数
-        JSONObject jsonObject = OkHttpClientUtil.httpPost(params, url + getDeviceInfoPageStatus);
-        int totalPage = jsonObject.getJSONObject("content").getInteger("totalPage");
-
-        JSONArray allData = new JSONArray();
-        //查询所有数据
-        for (int i = 1; i <= totalPage; i++) {
-            data.put("pageNumber", i);
-            params.put("data", data);
-            timeMillis = System.currentTimeMillis();
-            params.put("ts", timeMillis);
-            sign = DigestUtils.md5DigestAsHex((cmd + timeMillis + appCode + secret).getBytes(StandardCharsets.UTF_8));
-            params.put("sign", sign);
-            jsonObject = OkHttpClientUtil.httpPost(params, url + getDeviceInfoPageStatus);
-            JSONArray jsonArray = jsonObject.getJSONObject("content").getJSONArray("records");
-            allData.addAll(jsonArray);
-        }
-        return allData;
+        params.put("recordStart", 1);
+        params.put("pageSize", 5000);
+        JSONObject jsonObject = OkHttpClientUtil.httpPost(params, urlString);
+        log.warn("车位状态查询接口返回:{}", jsonObject);
+        return jsonObject.getJSONObject("data").getJSONArray("list");
     }
 
 
