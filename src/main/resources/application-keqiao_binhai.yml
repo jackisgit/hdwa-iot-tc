@@ -1,3 +1,6 @@
+# web访问端口号
+server:
+  port: 18107
 # mqtt配置
 mqtt:
   hostUrl: tcp://127.0.0.1:1883
@@ -20,12 +23,17 @@ spring:
     password:
   datasource:
     driver-class-name: com.mysql.jdbc.Driver
-    url: jdbc:mysql://192.168.1.90:3306/ips?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&useSSL=false&rewriteBatchedStatements=true&autoReconnect=true
-    username: root
-    password: 123
+    url: jdbc:mysql://192.168.15.249:5831/parking_guidance?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&useSSL=false&rewriteBatchedStatements=true&autoReconnect=true
+    username: wanda
+    password: wanda123
 
+# 采集器配置
 epc:
+  gatewayId: TC
+  subsystem: tcgl/
+  threadNum: 30
+  cron: 0 0/1 * * * ?
   # 广场id
-  gcId: 3405040030
+  gcId: 2025000528
 
-beanName: akeParkDevice
+beanName: ketuoParkDevice
