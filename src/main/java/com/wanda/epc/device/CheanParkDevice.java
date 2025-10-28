@@ -57,28 +57,40 @@ public class CheanParkDevice extends BaseDevice {
                 // 车位状态   0代表空闲 1代表占用 2代表异常 -1代表未知
                 String status = map.get("Status").toString();
                 // 采集故障点位数据
-                List<DeviceMessage> failStatusList = deviceParamListMap.get(parkLotNo.concat("_failurestatus"));
+                List<DeviceMessage> failStatusList = deviceParamListMap.get(parkLotNo.concat("_faultStatus"));
                 if (!CollectionUtils.isEmpty(failStatusList)) {
                     for (DeviceMessage failStatus : failStatusList) {
-                        failStatus.setValue(status);
+                        if (status.equals("2") || status.equals("-1")) {
+                            failStatus.setValue("1");
+                        } else {
+                            failStatus.setValue("0");
+                        }
                         log.info("停车采集发送故障状态数据：{}", JSON.toJSONString(failStatus));
                         sendMessage(failStatus);
                     }
                 }
                 // 采集在离线点位数据
-                List<DeviceMessage> onlineStatusList = deviceParamListMap.get(parkLotNo.concat("_onlinestatus"));
+                List<DeviceMessage> onlineStatusList = deviceParamListMap.get(parkLotNo.concat("_onlineStatus"));
                 if (!CollectionUtils.isEmpty(onlineStatusList)) {
                     for (DeviceMessage onlineStatus : onlineStatusList) {
-                        onlineStatus.setValue(status);
+                        if (status.equals("2") || status.equals("-1")) {
+                            onlineStatus.setValue("0");
+                        } else {
+                            onlineStatus.setValue("1");
+                        }
                         log.info("停车采集发送在离线状态数据：{}", JSON.toJSONString(onlineStatus));
                         sendMessage(onlineStatus);
                     }
                 }
                 // 采集占用点位数据
-                List<DeviceMessage> occupyStatusList = deviceParamListMap.get(parkLotNo.concat("_occupystatus"));
+                List<DeviceMessage> occupyStatusList = deviceParamListMap.get(parkLotNo.concat("_isOccupy"));
                 if (!CollectionUtils.isEmpty(occupyStatusList)) {
                     for (DeviceMessage occupyStatus : occupyStatusList) {
-                        occupyStatus.setValue(status);
+                        if (status.equals("0")) {
+                            occupyStatus.setValue("0");
+                        } else {
+                            occupyStatus.setValue("1");
+                        }
                         log.info("停车采集发送占用状态数据：{}", JSON.toJSONString(occupyStatus));
                         sendMessage(occupyStatus);
                     }

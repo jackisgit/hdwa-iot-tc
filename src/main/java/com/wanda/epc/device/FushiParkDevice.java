@@ -53,7 +53,7 @@ public class FushiParkDevice extends BaseDevice {
                 // 车位状态0空位，1占用，2故障
                 String carUse = map.get("CarUse").toString();
                 //1.采集故障点位数据
-                List<DeviceMessage> failStatusList = deviceParamListMap.get(carParkNo.concat("_failurestatus"));
+                List<DeviceMessage> failStatusList = deviceParamListMap.get(carParkNo.concat("_faultStatus"));
                 if (!CollectionUtils.isEmpty(failStatusList)) {
                     for (DeviceMessage failStatus : failStatusList) {
                         String opratorStatusString = failStatus.getOpratorStatusString();
@@ -73,7 +73,7 @@ public class FushiParkDevice extends BaseDevice {
                     }
                 }
                 //2.采集占用点位数据
-                List<DeviceMessage> occupyStatusList = deviceParamListMap.get(carParkNo.concat("_occupystatus"));
+                List<DeviceMessage> occupyStatusList = deviceParamListMap.get(carParkNo.concat("_isOccupy"));
                 if (!CollectionUtils.isEmpty(occupyStatusList)) {
                     for (DeviceMessage occupyStatus : occupyStatusList) {
                         String opratorStatusString = occupyStatus.getOpratorStatusString();

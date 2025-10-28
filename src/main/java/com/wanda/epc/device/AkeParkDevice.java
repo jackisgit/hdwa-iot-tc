@@ -67,7 +67,7 @@ public class AkeParkDevice extends BaseDevice {
                 String itemNo = map.get("ItemNo").toString();
 
                 //1.采集故障点位数据
-                List<DeviceMessage> failStatusList = deviceParamListMap.get(itemNo.concat("_failurestatus"));
+                List<DeviceMessage> failStatusList = deviceParamListMap.get(itemNo.concat("_faultStatus"));
                 if (!CollectionUtils.isEmpty(failStatusList)) {
                     for (DeviceMessage failStatus : failStatusList) {
                         String opratorStatusString = failStatus.getOpratorStatusString();
@@ -88,7 +88,7 @@ public class AkeParkDevice extends BaseDevice {
                     }
                 }
                 //2.采集在离线点位数据
-                List<DeviceMessage> onlineStatusList = deviceParamListMap.get(itemNo.concat("_onlinestatus"));
+                List<DeviceMessage> onlineStatusList = deviceParamListMap.get(itemNo.concat("_onlineStatus"));
                 if (!CollectionUtils.isEmpty(onlineStatusList)) {
                     for (DeviceMessage onlineStatus : onlineStatusList) {
                         String opratorStatusString = onlineStatus.getOpratorStatusString();
@@ -110,7 +110,7 @@ public class AkeParkDevice extends BaseDevice {
                     }
                 }
                 //3.采集占用点位数据
-                List<DeviceMessage> occupyStatusList = deviceParamListMap.get(itemNo.concat("_occupystatus"));
+                List<DeviceMessage> occupyStatusList = deviceParamListMap.get(itemNo.concat("_isOccupy"));
                 if (!CollectionUtils.isEmpty(occupyStatusList)) {
                     for (DeviceMessage occupyStatus : occupyStatusList) {
                         occupyStatus.setValue(occupy);

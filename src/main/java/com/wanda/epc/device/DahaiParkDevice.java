@@ -53,7 +53,7 @@ public class DahaiParkDevice extends BaseDevice {
                 // 车位状态0空位，1占用
                 String carUse = map.get("CarPlaceState").toString();
                 //1.采集占用点位数据
-                List<DeviceMessage> occupyStatusList = deviceParamListMap.get(deviceID.concat("_occupystatus"));
+                List<DeviceMessage> occupyStatusList = deviceParamListMap.get(deviceID.concat("_isOccupy"));
                 if (!CollectionUtils.isEmpty(occupyStatusList)) {
                     for (DeviceMessage occupyStatus : occupyStatusList) {
                         String opratorStatusString = occupyStatus.getOpratorStatusString();
@@ -73,7 +73,7 @@ public class DahaiParkDevice extends BaseDevice {
                     }
                 }
                 //2.采集故障点位数据
-                List<DeviceMessage> failStatusList = deviceParamListMap.get(deviceID.concat("_failurestatus"));
+                List<DeviceMessage> failStatusList = deviceParamListMap.get(deviceID.concat("_faultStatus"));
                 if (!CollectionUtils.isEmpty(failStatusList)) {
                     for (DeviceMessage failStatus : failStatusList) {
                         failStatus.setValue("0");
@@ -82,7 +82,7 @@ public class DahaiParkDevice extends BaseDevice {
                     }
                 }
                 //3.采集在离线点位数据
-                List<DeviceMessage> onlineStatusList = deviceParamListMap.get(deviceID.concat("_onlinestatus"));
+                List<DeviceMessage> onlineStatusList = deviceParamListMap.get(deviceID.concat("_onlineStatus"));
                 if (!CollectionUtils.isEmpty(onlineStatusList)) {
                     for (DeviceMessage onlineStatus : onlineStatusList) {
                         onlineStatus.setValue("1");
