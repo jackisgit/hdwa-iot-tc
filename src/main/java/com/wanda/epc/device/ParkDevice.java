@@ -48,7 +48,7 @@ public class ParkDevice extends BaseDevice {
                 String spaceNo = park.getStr("spaceNo");
                 Integer state = park.getInt("state");
                 // 1.采集占用点位数据
-                List<DeviceMessage> occupyStatusList = deviceParamListMap.get(spaceNo.concat("_occupystatus"));
+                List<DeviceMessage> occupyStatusList = deviceParamListMap.get(spaceNo.concat("_isOccupy"));
                 if (!CollectionUtils.isEmpty(occupyStatusList)) {
                     for (DeviceMessage occupyStatus : occupyStatusList) {
                         if (Objects.equals(state, 1)) {
@@ -61,7 +61,7 @@ public class ParkDevice extends BaseDevice {
                     }
                 }
                 // 2.采集故障点位数据
-                List<DeviceMessage> failStatusList = deviceParamListMap.get(spaceNo.concat("_failurestatus"));
+                List<DeviceMessage> failStatusList = deviceParamListMap.get(spaceNo.concat("_faultStatus"));
                 if (!CollectionUtils.isEmpty(failStatusList)) {
                     for (DeviceMessage failStatus : failStatusList) {
                         failStatus.setValue("0");
@@ -70,7 +70,7 @@ public class ParkDevice extends BaseDevice {
                     }
                 }
                 // 3.采集在离线点位数据
-                List<DeviceMessage> onlineStatusList = deviceParamListMap.get(spaceNo.concat("_onlinestatus"));
+                List<DeviceMessage> onlineStatusList = deviceParamListMap.get(spaceNo.concat("_onlineStatus"));
                 if (!CollectionUtils.isEmpty(onlineStatusList)) {
                     for (DeviceMessage onlineStatus : onlineStatusList) {
                         onlineStatus.setValue("1");
