@@ -6,10 +6,10 @@ import org.springframework.scheduling.annotation.EnableAsync;
 
 @SpringBootApplication
 @EnableAsync
-public class IotEpaMJApplication {
+public class IotEpaTCApplication {
 
     public static void main(String[] args)  {
-        SpringApplication.run(IotEpaMJApplication.class, args);
+        SpringApplication.run(IotEpaTCApplication.class, args);
     }
 
 }
