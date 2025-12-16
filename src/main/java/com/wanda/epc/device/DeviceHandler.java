@@ -1,226 +1,214 @@
 package com.wanda.epc.device;
 
 import cn.hutool.core.codec.Base64;
+import cn.hutool.crypto.SecureUtil;
 import cn.hutool.http.HttpRequest;
-import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.JSONPath;
+import com.alibaba.fastjson.TypeReference;
+import com.wanda.epc.entity.ParKingResult;
+import com.wanda.epc.entity.ParkingPageResultDto;
+import com.wanda.epc.entity.PlaceParkingLotInfoDto;
 import com.wanda.epc.param.DeviceMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
-import javax.annotation.PostConstruct;
-import javax.annotation.Resource;
-import javax.crypto.Cipher;
-import java.security.KeyFactory;
-import java.security.interfaces.RSAPublicKey;
-import java.security.spec.X509EncodedKeySpec;
-import java.text.MessageFormat;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-
+import java.util.*;
 
 @Service
 @Slf4j
 public class DeviceHandler extends BaseDevice {
 
-    public static final String ALARM_STATUS = "_alarmStatus";
-    public static final String ONLINE_STATUS = "_onlineStatus";
-    public static final String ISOCCUPY_STATUS = "_isOccupy";
+
     /**
-     * 获取公钥URI
+     * 获取设备在线状态
      */
-    private static final String publicKeyURI = "/evo-apigw/evo-oauth/{0}/oauth/public-key";
-    /**
-     * 认证（获取token）URI
-     */
-    private static final String tokenURI = "/evo-apigw/evo-oauth/{0}/oauth/extend/token";
+    private static final String getOnlineStatus = "/api/E8/place-parking-lot-info/get-page-list";
 
-    @Resource
-    private CommonDevice commonDevice;
 
-    private Map<String, String> header = new HashMap<>();
-
-    @Value("${park.host}")
+    @Value("${epc.host}")
     private String host;
-
-    @Value("${park.client_id}")
-    private String clientId;
-
-    @Value("${park.client_secret}")
-    private String clientSecret;
-
-    @Value("${park.username}")
-    private String username;
-
-    @Value("${park.password}")
+    @Value("${epc.key}")
+    private String key;
+    @Value("${epc.password}")
     private String password;
-
-    @Value("${park.version}")
-    private String version;
-
-    private String publicKey;
-    private String encryptedText;
-    private String Authorization;
-
-
-    /**
-     * 获取在线状态
-     */
-    private final String getOnlineStatusUrl = "/evo-apigw/evo-brm/{0}/device/subsystem/page";
-
-    /**
-     * 获取车位是否占用
-     */
-    private final String getIsOccupyStatusUrl = "/evo-apigw/ipms/carport/list";
-
-    /**
-     * 初始化获取公钥、token、注册回调地址
-     *
-     * @throws Exception
-     */
-    @PostConstruct
-    public void init() throws Exception {
-        String url = host + MessageFormat.format(publicKeyURI, version);
-        log.info("接口:{}", url);
-        String publicKeyResult = HttpRequest.get(url).timeout(2000).execute().body();
-        log.info("接口:{},返回值:{}", url, publicKeyResult);
-        publicKey = String.valueOf(JSONPath.read(publicKeyResult, "$.data.publicKey"));
-        encryptedText = baseEncrypt(publicKey, password);
-        getToken();
-    }
-
-    /**
-     * 获取token并设置请求头
-     */
-    public void getToken() {
-        Map<String, Object> tokenMap = new HashMap<>();
-        tokenMap.put("client_id", clientId);
-        tokenMap.put("client_secret", clientSecret);
-        tokenMap.put("grant_type", "password");
-        tokenMap.put("username", username);
-        tokenMap.put("password", encryptedText);
-        tokenMap.put("public_key", publicKey);
-        String tokenMapStr = JSONObject.toJSONString(tokenMap);
-        String url = host + MessageFormat.format(tokenURI, version);
-        log.info("接口:{},参数:{}", url, tokenMapStr);
-        String tokenResult = HttpUtil.post(url, tokenMapStr, 2000);
-        log.info("接口:{},返回值:{}", url, tokenResult);
-        Authorization = "bearer " + JSONPath.read(tokenResult, "$.data.access_token");
-        header.put("Authorization", Authorization);
-    }
 
     @Override
     public void sendMessage(DeviceMessage dm) {
-        commonDevice.sendMessage(dm);
+        if (dm != null) {
+            commonDevice.sendMessage(dm);
+        }
+    }
+
+    /**
+     * 构建请求头
+     *
+     * @param timestamp
+     * @param sign
+     * @param paramstr
+     * @return
+     */
+    private Map<String, String> buildHeader(Long timestamp, String sign, boolean paramstr) {
+        Map<String, String> header = new HashMap<>();
+        header.put("key", key);
+        header.put("timestamp", String.valueOf(timestamp));
+        header.put("sign", sign);
+        if (paramstr) {
+            //如果为ge请求则按照接口说明增加随机数，这里写死123
+            header.put("paramstr", "123");
+        }
+        return header;
     }
 
     @Override
     public boolean processData() {
-        parkStateList();
-        parkIsOccupyStatus();
+        List<PlaceParkingLotInfoDto> allItems = queryAllParkingLots();
+        allItems.forEach(item -> {
+            String no = item.getNo();
+            //车位状态 0:离线 1:占用 2:空闲 3:预约 4:禁用 5:未绑定
+            Integer status = item.getParkingLotStatus();
+            List<DeviceMessage> failStatusList = deviceParamListMap.get(no + "_faultStatus");
+            if (!CollectionUtils.isEmpty(failStatusList)) {
+                for (DeviceMessage failStatus : failStatusList) {
+                    if (status == 0) {
+                        failStatus.setValue("1");
+                    } else {
+                        failStatus.setValue("0");
+                    }
+                    sendMessage(failStatus);
+                    log.info("停车采集发送在故障状态数据：{}", JSON.toJSONString(failStatus));
+                }
+            }
+            List<DeviceMessage> onlineStatusList = deviceParamListMap.get(no + "_onlineStatus");
+            if (!CollectionUtils.isEmpty(onlineStatusList)) {
+                for (DeviceMessage onlineStatus : onlineStatusList) {
+                    if (status == 0) {
+                        onlineStatus.setValue("0");
+                    } else {
+                        onlineStatus.setValue("1");
+                    }
+                    sendMessage(onlineStatus);
+                    log.info("停车采集发送在线状态数据：{}", JSON.toJSONString(onlineStatus));
+                }
+            }
+            List<DeviceMessage> occupyStatusList = deviceParamListMap.get(no + "_isOccupy");
+            if (!CollectionUtils.isEmpty(occupyStatusList)) {
+                for (DeviceMessage occupyStatus : occupyStatusList) {
+                    if (status == 1) {
+                        occupyStatus.setValue("1");
+                    } else if (status == 2) {
+                        occupyStatus.setValue("0");
+                    }
+                    sendMessage(occupyStatus);
+                    log.info("停车采集发送占用状态数据：{}", JSON.toJSONString(occupyStatus));
+                }
+            }
+
+        });
+
         return true;
     }
 
-    /**
-     * 查询设备在离线状态
-     */
-    public void parkStateList() {
-        Map<String, List<DeviceMessage>> onlineStatusList = filterMapByKey(deviceParamListMap, ONLINE_STATUS);
-        List<String> deviceIdList = new ArrayList<>();
-        onlineStatusList.forEach((s, deviceMessages) -> deviceIdList.add(s.split("_")[0]));
-
-        int pageSize = 500;
-        String url = host + MessageFormat.format(getOnlineStatusUrl, version);
-
-        for (int i = 0; i < deviceIdList.size(); i += pageSize) {
-            int end = Math.min(i + pageSize, deviceIdList.size());
-            List<String> subIpList = deviceIdList.subList(i, end);
-            JSONObject param = new JSONObject();
-            param.put("pageNum", 1);
-            param.put("pageSize", 500);
-            param.put("categorys", new int[]{35});
-            param.put("types", new String[]{"35_7"});
-            param.put("deviceIps", subIpList);
-            log.info("接口:{},请求参数:{}", url, param);
-            String result = HttpRequest.get(url).addHeaders(header).body(param.toJSONString(), "application/json").timeout(5000).execute().body();
-            log.info("接口:{},返回值:{}", url, result);
-            JSONArray jsonArray = JSONObject.parseObject(result).getJSONObject("data").getJSONArray("pageData");
-            for (int j = 0; j < jsonArray.size(); j++) {
-                int onlineStatus = jsonArray.getJSONObject(j).getInteger("isOnline");
-                String deviceIp = jsonArray.getJSONObject(j).getString("deviceIp");
-
-                List<DeviceMessage> list1 = onlineStatusList.get(deviceIp + ONLINE_STATUS);
-                if (!CollectionUtils.isEmpty(list1)) {
-                    for (DeviceMessage status : list1) {
-                        status.setValue(onlineStatus + "");
-                        sendMessage(status);
-                        log.info("停车采集发送在线状态数据：{}", JSON.toJSONString(status));
-                    }
-                }
-            }
-        }
-    }
-
-    public void parkIsOccupyStatus() {
-        JSONArray jsonArray = new JSONArray();
-        int page = 0;
-        int totalPage;
-        do {
-            page++;
-            String url = host + getIsOccupyStatusUrl + "?pageNum=" + page + "&pageSize=500";
-            log.info("接口:{}", url);
-            String result = HttpRequest.get(url).addHeaders(header).timeout(5000).execute().body();
-            log.info("接口:{},返回值:{}", url, result);
-            JSONObject data = JSONObject.parseObject(result).getJSONObject("data");
-            totalPage = data.getInteger("totalPage");
-            jsonArray = data.getJSONArray("pageData");
-            if (jsonArray == null) {
-                return;
-            }
-            for (int j = 0; j < jsonArray.size(); j++) {
-                int carportStatus = jsonArray.getJSONObject(j).getInteger("carportStatus");
-                String deviceCode = jsonArray.getJSONObject(j).getString("carportCode");
-                List<DeviceMessage> list = deviceParamListMap.get(deviceCode + ISOCCUPY_STATUS);
-                if (!CollectionUtils.isEmpty(list)) {
-                    for (DeviceMessage status : list) {
-                        if (carportStatus == 1) {
-                            status.setValue("1");
-                        } else if (carportStatus == 2) {
-                            status.setValue("0");
-                        }
-                        sendMessage(status);
-                        log.info("停车采集发送是否占用数据：{}", JSON.toJSONString(status));
-                    }
-                }
-            }
-        } while (totalPage > page);
-    }
-
-    public static Map<String, List<DeviceMessage>> filterMapByKey(Map<String, List<DeviceMessage>> map, String keySubstring) {
-        return map.entrySet()
-                .stream()
-                .filter(entry -> entry.getKey().contains(keySubstring))
-                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-    }
-
 
     /**
-     * 控制
+     * 查询所有车位
      *
-     * @param meter
-     * @param funcid
-     * @param value
-     * @param message
-     * @throws Exception
+     * @return
      */
+    public List<PlaceParkingLotInfoDto> queryAllParkingLots() {
+        String url = host + getOnlineStatus;
+        int pageIndex = 1;
+        int pageSize = 1000;
+        int total = -1;
+        int fetchedCount = 0;
+
+        // 用来保存所有分页数据
+        List<PlaceParkingLotInfoDto> allItems = new ArrayList<>();
+
+        while (true) {
+            long currentTimeMillis = System.currentTimeMillis();
+            String sign = postSign(url
+                            + "maxResultCount=" + pageSize
+                            + "&pageIndex=" + pageIndex
+                    , currentTimeMillis);
+            Map<String, String> header = buildHeader(currentTimeMillis, sign, false);
+
+            // 1️⃣ 构造分页参数
+            Map<String, Object> params = new HashMap<>();
+            params.put("pageIndex", pageIndex);
+            params.put("maxResultCount", pageSize);
+
+            Map<String, Object> query = new HashMap<>();
+            query.put("isViewFullData", false);
+            params.put("queryDto", query);
+
+            String body = Base64.encode(JSONObject.toJSONString(params));
+            log.info("车位分页查询，第{}页，参数：{}", pageIndex, params);
+
+            // 2️⃣ 请求接口
+            String response = HttpRequest.post(url)
+                    .body(body)
+                    .contentType("application/json-patch+json,application/json,text/json,application/*+json")
+                    .addHeaders(header)
+                    .timeout(5000)
+                    .execute()
+                    .body();
+
+            log.info("车位分页查询{}，第{}页，返回：{}", url, pageIndex, response);
+
+            // 3️⃣ 反序列化返回结果
+            ParKingResult<ParkingPageResultDto> result =
+                    JSONObject.parseObject(
+                            response,
+                            new TypeReference<ParKingResult<ParkingPageResultDto>>() {
+                            }
+                    );
+
+            // 4️⃣ 成功校验
+            if (!Boolean.TRUE.equals(result.getSuccess())) {
+                log.error("车位分页查询失败：{}", result.getMessage());
+                break;
+            }
+
+            ParkingPageResultDto pageResult = result.getResult();
+            if (pageResult == null) {
+                log.info("第{}页 result 为空，终止分页", pageIndex);
+                break;
+            }
+
+            // 5️⃣ total 只取一次
+            if (total < 0) {
+                total = pageResult.getTotal() == null ? 0 : pageResult.getTotal();
+                log.info("车位总数 total={}", total);
+                if (total == 0) {
+                    break;
+                }
+            }
+
+            List<PlaceParkingLotInfoDto> pageItem = pageResult.getItem();
+            if (pageItem == null || pageItem.isEmpty()) {
+                log.info("第{}页无数据，终止分页", pageIndex);
+                break;
+            }
+
+            // 6️⃣ 累加数据
+            allItems.addAll(pageItem);
+            fetchedCount += pageItem.size();
+
+            // 7️⃣ 是否查完（最关键）
+            if (fetchedCount >= total) {
+                log.info("分页完成，已获取 {} / {}", fetchedCount, total);
+                break;
+            }
+
+            pageIndex++;
+        }
+
+        return allItems;
+    }
+
     @Override
     public void dispatchCommand(String meter, Integer funcid, String value, String message) throws Exception {
     }
@@ -230,22 +218,59 @@ public class DeviceHandler extends BaseDevice {
         return false;
     }
 
+
     /**
-     * 加密密码
+     * get/delete请求鉴权
+     * 第1步:  使用请求的完整url拼接时间戳后转换为大写
+     * 第2步:  将第一步的大写字符串拼接secret
+     * 第3步:  将第二部的字符串进行MD5加密
+     * 第4步:  对第三步的字符串转换大写得到sign值
      *
-     * @param publicKey
-     * @param password
+     * @param url
+     * @param timestamp
      * @return
      * @throws Exception
      */
-    private String baseEncrypt(String publicKey, String password) throws Exception {
-        byte[] decoded = Base64.decode(publicKey);
-        RSAPublicKey pubKey = (RSAPublicKey) KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(decoded));
-        // RSA加密
-        Cipher cipher = Cipher.getInstance("RSA");
-        cipher.init(Cipher.ENCRYPT_MODE, pubKey);
-        //**此处Base64编码，开发者可以使用自己的库**
-        return Base64.encode(cipher.doFinal(password.getBytes("UTF-8")));
+    private String getOrDeleteSign(String url, Long timestamp) {
+        //1.拼接上毫秒时间戳
+        url = url + timestamp;
+        //2.字符串转换为大写
+        url = url.toUpperCase(Locale.ROOT);
+        //3.大写字符串拼接secret
+        url = url + password;
+        //4.MD5加密
+        url = SecureUtil.md5(url);
+        //5.字符串转换为大写
+        url = url.toUpperCase(Locale.ROOT);
+        return url;
     }
 
+    /**
+     * post请求鉴权
+     * <p>
+     * 第1步：对请求的json数据按照key升序排序，并把排序后的key和它对应的value拼接成一个字符串: key1=value1&key2=value2最后拼接上毫秒时间戳key1=value1&key2=value2&timestamp=1696901995996
+     * 第2步: 使用请求url拼接第1步数据
+     * 第3步: 将第2步拼接字符串转换为大写
+     * 第4步: 将第3步的大写字符串拼接secret
+     * 第5步: 对第4步的字符串进行MD5加密
+     * 第6步：将第5步字符串转换大写得到sign值
+     *
+     * @param url
+     * @param timestamp
+     * @return
+     * @throws Exception
+     */
+    private String postSign(String url, Long timestamp) {
+        //1.拼接上毫秒时间戳
+        url = url + "&timestamp=" + timestamp;
+        //2.字符串转换为大写
+        url = url.toUpperCase(Locale.ROOT);
+        //3.大写字符串拼接secret
+        url = url + password;
+        //4.MD5加密
+        url = SecureUtil.md5(url);
+        //5.字符串转换为大写
+        url = url.toUpperCase(Locale.ROOT);
+        return url;
+    }
 }
