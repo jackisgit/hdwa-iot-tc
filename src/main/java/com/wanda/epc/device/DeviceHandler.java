@@ -16,6 +16,7 @@ import org.springframework.util.CollectionUtils;
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
 import javax.crypto.Cipher;
+import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.interfaces.RSAPublicKey;
 import java.security.spec.X509EncodedKeySpec;
@@ -74,7 +75,7 @@ public class DeviceHandler extends BaseDevice {
     /**
      * 获取在线状态
      */
-    private final String getOnlineStatusUrl = "/evo-apigw/evo-brm/{0}/device/subsystem/page";
+    private final String getOnlineStatusUrl = "/evo-apigw/ipms/device/list";
 
     /**
      * 获取车位是否占用
@@ -137,36 +138,69 @@ public class DeviceHandler extends BaseDevice {
         List<String> deviceIdList = new ArrayList<>();
         onlineStatusList.forEach((s, deviceMessages) -> deviceIdList.add(s.split("_")[0]));
 
+        String url = host + getOnlineStatusUrl;
+
+        int pageNum = 1;
         int pageSize = 500;
-        String url = host + MessageFormat.format(getOnlineStatusUrl, version);
-
-        for (int i = 0; i < deviceIdList.size(); i += pageSize) {
-            int end = Math.min(i + pageSize, deviceIdList.size());
-            List<String> subIpList = deviceIdList.subList(i, end);
+        int totalRows = 0;
+        do {
             JSONObject param = new JSONObject();
-            param.put("pageNum", 1);
-            param.put("pageSize", 500);
-            param.put("categorys", new int[]{35});
-            param.put("types", new String[]{"35_7"});
-            param.put("deviceIps", subIpList);
-            log.info("接口:{},请求参数:{}", url, param);
-            String result = HttpRequest.get(url).addHeaders(header).body(param.toJSONString(), "application/json").timeout(5000).execute().body();
-            log.info("接口:{},返回值:{}", url, result);
-            JSONArray jsonArray = JSONObject.parseObject(result).getJSONObject("data").getJSONArray("pageData");
-            for (int j = 0; j < jsonArray.size(); j++) {
-                int onlineStatus = jsonArray.getJSONObject(j).getInteger("isOnline");
-                String deviceIp = jsonArray.getJSONObject(j).getString("deviceIp");
+            param.put("pageNum", pageNum);
+            param.put("pageSize", pageSize);
+            param.put("deviceCategory", 29);
+            log.info("接口:{}, 请求参数:{}", url, param);
+            String result;
+            try {
+                result = HttpRequest.get(url)
+                        .addHeaders(header)
+                        .form(param)
+                        .timeout(5000)
+                        .execute()
+                        .body();
+            } catch (Exception e) {
+                log.error("请求接口失败，url={}", url, e);
+                break;
+            }
+            log.info("接口:{}, 返回值:{}", url, result);
 
-                List<DeviceMessage> list1 = onlineStatusList.get(deviceIp + ONLINE_STATUS);
-                if (!CollectionUtils.isEmpty(list1)) {
-                    for (DeviceMessage status : list1) {
-                        status.setValue(onlineStatus + "");
-                        sendMessage(status);
-                        log.info("停车采集发送在线状态数据：{}", JSON.toJSONString(status));
-                    }
+            JSONObject resultObj = JSONObject.parseObject(result);
+            JSONObject dataObj = resultObj.getJSONObject("data");
+            if (dataObj == null) {
+                log.warn("接口返回 data 为空，终止分页");
+                break;
+            }
+
+            JSONArray pageData = dataObj.getJSONArray("pageData");
+            totalRows = dataObj.getInteger("totalRows");
+
+            if (CollectionUtils.isEmpty(pageData)) {
+                log.info("pageData 为空，pageNum={}", pageNum);
+                break;
+            }
+
+            for (int j = 0; j < pageData.size(); j++) {
+                JSONObject deviceObj = pageData.getJSONObject(j);
+
+                Integer onlineStatus = deviceObj.getInteger("isOnline");
+                String deviceCode = deviceObj.getString("deviceCode");
+
+                if (deviceCode == null || onlineStatus == null) {
+                    continue;
+                }
+
+                List<DeviceMessage> list = onlineStatusList.get(deviceCode + ONLINE_STATUS);
+                if (CollectionUtils.isEmpty(list)) {
+                    continue;
+                }
+
+                for (DeviceMessage status : list) {
+                    status.setValue(String.valueOf(onlineStatus));
+                    sendMessage(status);
+                    log.info("停车采集发送在线状态数据：{}", JSON.toJSONString(status));
                 }
             }
-        }
+            pageNum++;
+        } while ((pageNum - 1) * pageSize < totalRows);
     }
 
     public void parkIsOccupyStatus() {
