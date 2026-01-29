@@ -142,18 +142,14 @@ public class ParkDevice extends BaseDevice {
         return jsonObject.getString("data");
     }
 
+
     /**
      * 车位状态查询接口
      *
      * @return
      */
     private JSONArray getSpaceStatus() throws Exception {
-        String sign = getSign();
-        LocalDateTime currentDateTime = LocalDateTime.now();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-        String time = currentDateTime.format(formatter);
-        String paramsUrl = "?key=" + appCode + "&timestamp=" + time + "&version=V3.0.0&sign=" + sign;
-        String urlString = url + getDeviceInfoPageStatus + paramsUrl;
+        String urlString = url + getDeviceInfoPageStatus + MpgsSignUtil.getUrlSignParams(appCode, "V3.0.0", secret);
         log.warn("车位状态查询接口参数:{}", urlString);
         JSONObject params = new JSONObject();
         params.put("recordStart", 1);
